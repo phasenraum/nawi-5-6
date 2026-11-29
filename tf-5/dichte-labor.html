@@ -112,7 +112,8 @@ body:has(#app.pseudo-vollbild){overflow:hidden}
 .case.locked{border-left-color:#CBD5E1}
 .case.locked .nr{color:var(--tx2)}
 .case.cur{box-shadow:inset 0 0 0 2px var(--acc),0 12px 28px -18px rgba(20,33,58,.5)}
-.foot{max-width:1100px;margin:0 auto;padding:6px 20px 16px;color:var(--tx2);font-size:.8rem}
+.foot{max-width:1100px;margin:0 auto;padding:6px 20px 16px;color:var(--tx2);font-size:.8rem;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.foot button{font-weight:700;text-decoration:underline;min-height:32px}
 @media (max-width:900px){.cases{grid-template-columns:repeat(2,1fr)}.hero h1{font-size:2rem}.hero .main{gap:14px}}
 @media (max-width:560px){.hero .main{grid-template-columns:1fr}.hero .main img{width:min(100%,390px);justify-self:center}}
 
@@ -304,7 +305,7 @@ html.fs .hud{padding-left:120px}
     </div>
   </header>
   <main class="cases" id="cases"></main>
-  <footer class="foot">Stand 29.11.2026</footer>
+  <footer class="foot"><span>Stand 29.11.2026</span><button id="tNeu" type="button">Neue Klasse starten</button></footer>
 </template>
 
 <template id="tpl-labor">
@@ -887,6 +888,10 @@ function abschluss(){if(GM.done)return;GM.done=true;const f=GM.f,{p,ab,st}=punkt
   $("#rWdh").onclick=()=>goReplace("labor",GM.i);$("#rTitel").onclick=zurTitel;
   if(next>=0)$("#rNext").onclick=()=>goReplace("labor",next);}
 // Fenster über der aktuellen Ansicht
+// Neue Klasse starten: löscht nur den Spielstand dieses Tools auf diesem Gerät (Leih-iPads, 29.11.2026)
+function neueKlasse(){SND.init();SND.click();
+  overlay(`<h2>Neue Klasse starten?</h2><p>Damit löschst du alle Fortschritte, Punkte und Sterne dieses Spiels auf diesem Gerät. Das lässt sich nicht rückgängig machen.</p><div class="acts"><button class="btn" data-close>Abbrechen</button><button class="btn sec" id="neuJa">Ja, alles löschen</button></div>`,null,"mid");
+  $("#neuJa").onclick=()=>{try{localStorage.removeItem(KEY);}catch(e){}location.reload();};}
 function overlay(html,onClose,cls){const alt=$("#ovl");if(alt)alt.remove();
   const o=document.createElement("div");o.className="ovl";o.id="ovl";o.innerHTML=`<div class="card ${cls||""}" role="dialog" aria-modal="true">${html}</div>`;app().firstElementChild.appendChild(o);
   o.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{SND.init();SND.click();o.remove();if(onClose)onClose();});}
@@ -920,7 +925,8 @@ const VIEWS={
       <span class="nr">${ok?"":ICON.lock}AUFTRAG ${f.nr} · STUFE ${f.stufe}</span><h3>${esc(f.name)}</h3><small>${esc(f.kurz)}${b?` · Rekord ${b.p}`:ok?"":` · erst Auftrag ${i} lösen`}</small></button>`;}).join("");
   app().appendChild(v);bindSnd(v);FS.bind(v);
   v.querySelectorAll(".case").forEach(c=>c.onclick=()=>{const i=+c.dataset.i;SND.init();if(!frei(i)){SND.nope();return;}SND.click();go("labor",i);});
-  $("#anl",v).onclick=()=>{SND.init();SND.click();anleitung(null);};},
+  $("#anl",v).onclick=()=>{SND.init();SND.click();anleitung(null);};
+  $("#tNeu",v).onclick=neueKlasse;},
  labor(i){i=+i||0;if(!frei(i))i=0;startFall(i);const f=GM.f,v=vorlage("tpl-labor");
   $("#hNr",v).textContent=`AUFTRAG ${f.nr} · STUFE ${f.stufe}`;$("#hName",v).textContent=f.name;
   $("#dt",v).innerHTML=TABELLE.map(id=>`<div><span>${STOFFE[id].name}</span><b>${STOFFE[id].txt}</b></div>`).join("");
