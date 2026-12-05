@@ -148,6 +148,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.15;margin:0}
 /* §2.2 Stil: Lernen */
 .topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:6px 0 0}
 .back{border:0;background:none;padding:10px 0;font-weight:700;color:var(--muted);min-height:44px;display:inline-flex;align-items:center;gap:6px}
+a.back{text-decoration:none}
 .tabs{display:flex;background:#E9EEF4;border-radius:18px;padding:5px;gap:4px;margin-bottom:20px;overflow-x:auto}
 .tabs button{flex:1;border:0;background:none;border-radius:14px;padding:.5em 1em;font-weight:700;min-height:48px;white-space:nowrap;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .tabs button[aria-selected="true"]{background:var(--paper);color:var(--accent-text);box-shadow:0 1px 3px rgba(15,23,42,.12)}
@@ -1208,7 +1209,7 @@ function refreshPills(){const t=totalStats();$("#pSt")&&($("#pSt").textContent=t
 VIEWS.home=()=>{
   setFach(TOOL.fach);
   const t=totalStats(),allDone=t.done===STAGES.length,quizFrei=ALLE||allDone;
-  app.innerHTML=`${appbar()}
+  app.innerHTML=`${appbar()}${zurAuswahl()}
    <section class="hero einstieg"><div><span class="badge">Chemie &amp; Biologie · ${STAGES.length} Kapitel + Abschluss</span><h1>${TOOL.title}</h1><div class="willkommen">${spielbild(NUSS.begruessung,"nuss",true)}<p><b>Hallo, ich bin Nuss!</b> ${TOOL.intro}</p></div></div>
     <div class="glass"><div class="gl"><span>Fortschritt</span><span>${t.done} / ${STAGES.length} Kapitel</span></div><div class="big">${t.pts}<small> / ${t.max} Punkte</small></div><div class="bar"><i style="width:${Math.round(t.pts/t.max*100)}%"></i></div></div></section>
    <div class="plan">
@@ -1733,6 +1734,11 @@ function spielname(name,datei){
   if(location.protocol==="file:")return `<a href="${datei}">${name}</a>`;
   // Online liegen alle Seiten in einem Ordner; die Spiele aus 140 Kläranlage sind noch nicht hochgeladen.
   return datei.includes("/140 klaeranlage/") ? `<b>${name}</b>` : `<a href="${datei.split("/").pop()}">${name}</a>`;
+}
+// Zurück zur Auswahl aller Lerntools: lokal die Startseite im Themenfeld-Ordner, online die Übersicht im selben Ordner.
+function zurAuswahl(){
+  const ziel=location.protocol==="file:"?"../startseite-wasser-und-luft.html":"index.html";
+  return `<div class="topbar"><a class="back" href="${ziel}">${ICON.back} Alle Lerntools</a></div>`;
 }
 function zumSpiel(kapitel){
   const hinweise=[`${spielname(kapitel.spiel,kapitel.datei)} · ${kapitel.handlung}`];
