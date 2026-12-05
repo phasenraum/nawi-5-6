@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <!-- §1 Kopf -->
-<!-- Treibhaus-Regler · Simulation NaWi 5/6, TF 5 Wasser und Luft, Baustein 170 · Stand 05.12.2026
+<!-- Treibhaus-Regler · Simulation NaWi 5/6, TF 5 Wasser und Luft, Baustein 170 · Stand 05.12.2026 (klarere Rückmeldungen)
      Zweck: Menge der Treibhausgase per Regler einstellen; Strahlung (als Wellen) und Thermometer reagieren
      (ohne Treibhausgase −18 °C, natürlicher Treibhauseffekt +15 °C, zusätzlicher bis +19 °C). Die Abstände auf dem
      Regler passen zu den Temperaturen. Ansichten: Erde, Lichtteilchen (Temperatur stellt sich langsam ein),
@@ -21,7 +21,7 @@
   §2 Stil              CSS
     §2.1 Grundlagen      Farben (Treibhaus-Grün, nur hell), Systemschriften, Glasraster, Knöpfe, App-Leiste
     §2.2 Bühne           Simulationskarte, Ansicht-Leiste, Szene, Thermometer, Regler, Legende, Vollbild, Tafelansicht
-    §2.3 Aufträge        Gruppenleiste, Antwortkärtchen, Rückmeldung, Merke, Fenster
+    §2.3 Aufträge        Gruppenleiste, Antwortkärtchen, Rückmeldung (.fb mit .ic/.kopf/.tun, auch im Versuchsfeld), Merke, Fenster
     §2.4 Ansichten       Lichtteilchen (Zähler, Kurve, Reisebericht), Ursachen (Quellen), Vergleich (Minis, Bilanz, Markierung)
   §3 Oberfläche
     §3.1 Kopf und Bühne   App-Leiste, Simulationskarte (#simCard): Modus, Ansicht-Leiste, #welt, #vergleich
@@ -35,7 +35,7 @@
     §4.3 Aufträge Haus   TASKS (Gewächshaus), MERKE
     §4.6 Baukasten und Vergleich  QUELLEN, Z_MAX, GASTEXT, PAARE, UNTERSCHIED, DIAGRAMM
   §5 Logik
-    §5.1 Hilfen          $, $$, svgI, ICON, etikett() mit gemessener Breite, SND (Töne), FS (Vollbild mit Ersatz)
+    §5.1 Hilfen          $, $$, svgI, ICON, etikett() mit gemessener Breite, SND (Töne), fbSetzen()/fbLeeren()/hinweisTeile(), FS (Vollbild mit Ersatz)
     §5.2 Speicher        KEY, S, save(), neueKlasse(), G (Zustand)
     §5.3 Modell          temp(), fmtT(), zone(), frac(), rueck(), erdeY(), TEILCHEN, kuesteSetzen(), thermoSVG()
     §5.4 Szene Erde      ring(), welle(), gasPunkt(), sonne(), fabrik(), szeneErde()
@@ -163,8 +163,7 @@ input[type=range]::-moz-range-thumb{width:32px;height:32px;border-radius:50%;bac
 .versuch{margin-top:10px;padding:10px 14px;border-radius:14px;background:var(--acc-bg);border:1px solid var(--acc-line)}
 .versuch p{margin:0 0 6px;font-weight:700;font-size:1.05rem}
 .versuch .aktionen{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
-.versuch output{flex:1 1 200px;font-size:1rem}
-.versuch output.ok{color:#065f46}.versuch output.fehlt{color:#8a3415}
+.versuch .fb.info{background:#fff}
 /* geschafft: grüner Rahmen, großer Haken, „Weiter“ zuerst */
 .versuch.fertig{background:var(--ok-bg);border:3px solid var(--ok)}
 .geschafft{display:flex;align-items:center;gap:14px;margin:2px 0 10px}
@@ -172,7 +171,7 @@ input[type=range]::-moz-range-thumb{width:32px;height:32px;border-radius:50%;bac
 .geschafft .haken svg{width:32px;height:32px}
 .geschafft b{display:block;font-family:var(--display);font-size:1.4rem;color:var(--ok);line-height:1.1}
 .geschafft span{color:#064E3B}
-.versuch.fertig #versuchText,.versuch.fertig output{display:none}
+.versuch.fertig #versuchText,.versuch.fertig #versuchFb{display:none}
 .versuch.fertig #versuchWeiter{order:-1}
 @media (prefers-reduced-motion:reduce){.geschafft .haken{animation:none}}
 .landsatz{margin:6px 0 0;color:var(--tx2);font-size:1.12rem}
@@ -226,12 +225,20 @@ input[type=range]::-moz-range-thumb{width:32px;height:32px;border-radius:50%;bac
 .opt.ok{background:var(--ok-bg);box-shadow:inset 0 0 0 2px var(--ok),0 3px 0 #A7F3D0}.opt.ok .mk{background:var(--ok);color:#fff}
 .opt.err{background:var(--err-bg);box-shadow:inset 0 0 0 2px #FCA5A5,0 3px 0 #FECACA;color:#7F1D1D}.opt.err .mk{background:var(--err);color:#fff}
 .opt:disabled{cursor:default}
-.fb{min-height:5.2em;margin-top:10px;padding:10px 14px;border-radius:14px;font-size:1rem;background:#F8FAFC;color:var(--tx2)}
-.fb.ok{background:var(--ok-bg);color:#064E3B}.fb.err{background:var(--err-bg);color:#7F1D1D}
-.fb b{display:block;font-family:var(--display);font-size:1.08rem}
-.fb.ok b{animation:pop .35s ease-out}
+/* Rückmeldung (Aufträge und Versuchsfeld): Symbol, Kopfzeile (was passiert ist), darunter was jetzt zu tun ist; Fehler wackeln, sonst kurzes Aufploppen */
+.fb{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:10px;align-items:start;margin-top:10px;padding:10px 14px;border-radius:14px;
+  font-size:1rem;line-height:1.35;background:var(--acc-bg);color:var(--tx);box-shadow:inset 5px 0 0 var(--acc)}
+.fb:empty{display:none}
+.fb .ic{grid-row:1/span 2;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font:700 1.05rem/1 var(--body)}
+.fb .kopf{font-family:var(--display);font-weight:700;font-size:1.08rem;color:var(--acc-d)}
+.fb .tun{grid-column:2}
+.fb.ok{background:var(--ok-bg);box-shadow:inset 5px 0 0 var(--ok)}.fb.ok .ic{background:var(--ok)}.fb.ok .kopf{color:var(--ok)}
+.fb.err{background:var(--err-bg);box-shadow:inset 5px 0 0 var(--err)}.fb.err .ic{background:var(--err)}.fb.err .kopf{color:var(--err)}
+.fb.neu.err{animation:fbWackeln .5s}.fb.neu:not(.err){animation:fbPop .35s}
 @keyframes pop{0%{transform:scale(.8);opacity:0}100%{transform:scale(1);opacity:1}}
-@media (prefers-reduced-motion:reduce){.fb.ok b{animation:none}}
+@keyframes fbWackeln{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@keyframes fbPop{0%{transform:scale(.97);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.fb.neu{animation:none}}
 .loes{margin-top:10px;padding:10px 14px;border-radius:14px;background:var(--ok-bg);font-size:1rem}
 .loes ul{margin:4px 0 0;padding-left:20px}
 .nav{display:flex;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap}
@@ -359,7 +366,8 @@ input[type=range]::-moz-range-thumb{width:32px;height:32px;border-radius:50%;bac
     <div class="versuch" id="versuch" hidden>
       <p id="versuchText"></p>
       <div class="geschafft" id="geschafft" hidden><span class="haken" data-icon="check"></span><div><b>Geschafft!</b><span id="geschafftText"></span></div></div>
-      <div class="aktionen"><button class="btn klein" id="pruefen">Einstellung prüfen</button><button class="btn klein" id="versuchWeiter" hidden>Weiter</button><output id="versuchFb" aria-live="polite"></output></div>
+      <div class="aktionen"><button class="btn klein" id="pruefen">Einstellung prüfen</button><button class="btn klein" id="versuchWeiter" hidden>Weiter</button></div>
+      <div id="versuchFb" role="status" aria-live="polite"></div>
     </div>
     <p class="satz" id="satz" aria-live="polite"></p>
   </section>
@@ -437,20 +445,20 @@ const TASKS=[
         ["etwa −100 °C",0,"Viel zu kalt: Die Sonne erwärmt den Erdboden weiterhin. Es fehlt nur die Wärme, die die Treibhausgase zurückhalten."]],
   ok:"Gut geschätzt! Prüfe es gleich in der Simulation."},
  {id:"e2",gr:0,typ:"regler",szene:"erde",f:"Schiebe den Regler ganz nach links: keine Treibhausgase. Beobachte das Thermometer und die orangen Wellen.",
-  test:g=>g===0,hinweis:"Schiebe den Regler bis zum linken Anschlag.",ok:"Bei −18 °C ist die Modellküste vereist. Alle sechs Wellen Wärmestrahlung führen ins Weltall."},
+  test:g=>g===0,hinweis:"Der Regler steht noch nicht ganz links.|Schiebe ihn bis zum linken Anschlag.",ok:"Bei −18 °C ist die Modellküste vereist. Alle sechs Wellen Wärmestrahlung führen ins Weltall."},
  {id:"e4",gr:0,typ:"regler",szene:"erde",f:"Suche den Gefrierpunkt von Süßwasser. Stelle den Regler so ein, dass das Thermometer 0 °C anzeigt.",
-  test:g=>Math.round(temp(g))===0,hinweis:g=>temp(g)<0?"Es ist noch zu kalt. Bewege den Regler ein Stück nach rechts.":"Es ist zu warm. Bewege den Regler ein Stück nach links.",ok:"0 °C ist der Gefrierpunkt von Süßwasser. Auf der Erde hängt es vom Ort ab, ob Wasser gefriert."},
+  test:g=>Math.round(temp(g))===0,hinweis:g=>temp(g)<0?"Es ist noch zu kalt.|Bewege den Regler ein Stück nach rechts.":"Es ist zu warm.|Bewege den Regler ein Stück nach links.",ok:"0 °C ist der Gefrierpunkt von Süßwasser. Auf der Erde hängt es vom Ort ab, ob Wasser gefriert."},
  {id:"e3",gr:0,typ:"regler",szene:"erde",f:"Finde die natürliche Menge an Treibhausgasen. Lies die mittlere Temperatur ab.",
-  test:g=>g===NAT,hinweis:"Suche am Regler die grüne Marke „natürlich“.",ok:"Bei der natürlichen Einstellung sind es im Modell +15 °C. Der Fluss führt Wasser, auf den Wiesen wachsen Bäume und Büsche."},
+  test:g=>g===NAT,hinweis:"Das ist noch nicht die natürliche Menge.|Suche am Regler die grüne Marke „natürlich“.",ok:"Bei der natürlichen Einstellung sind es im Modell +15 °C. Der Fluss führt Wasser, auf den Wiesen wachsen Bäume und Büsche."},
  {id:"b1_vergleich",gr:1,typ:"regler",szene:"erde",f:"Stelle zuerst „ohne Treibhausgase“ ein. Zähle die gelben Wellen, die den Boden erreichen. Tipp: Mit dem Pause-Knopf hältst du die Bewegung an.",
   danach:"Stelle jetzt zusätzliche Treibhausgase ein. Zähle die gelben Wellen noch einmal.",
-  test:(g,stufe)=>stufe===0?g===0:g>NAT,hinweis:(g,stufe)=>stufe===0?"Beginne am linken Anschlag.":"Schiebe den Regler über die grüne Marke „natürlich“ hinaus.",
+  test:(g,stufe)=>stufe===0?g===0:g>NAT,hinweis:(g,stufe)=>stufe===0?"Der Regler steht noch nicht ganz links.|Beginne am linken Anschlag.":"Es sind noch nicht mehr Treibhausgase als natürlich.|Schiebe den Regler über die grüne Marke „natürlich“ hinaus.",
   ok:"In beiden Einstellungen erreichen drei gelbe Wellen den Boden. Die Treibhausgase verändern den Weg der Wärmestrahlung, nicht das Sonnenlicht."},
  {id:"b2_pfeile",gr:1,typ:"regler",szene:"erde",f:"Zähle die roten Wellen zur Erde. Stelle den Regler so ein, dass genau vier der sechs Wellen Wärmestrahlung zurückführen.",
-  test:g=>rueck(g)===4,hinweis:g=>rueck(g)<4?"Zu wenige Wellen führen zurück. Erhöhe die Menge der Treibhausgase.":"Zu viele Wellen führen zurück. Verringere die Menge der Treibhausgase.",
+  test:g=>rueck(g)===4,hinweis:g=>rueck(g)<4?"Zu wenige Wellen führen zurück.|Erhöhe die Menge der Treibhausgase.":"Zu viele Wellen führen zurück.|Verringere die Menge der Treibhausgase.",
   ok:"Vier Wellen führen zurück zur Erde, zwei ins Weltall. Bei der natürlichen Einstellung waren es jeweils drei."},
  {id:"b3_reise",gr:1,typ:"regler",szene:"teilchen",f:"Tippe auf „Ein Lichtteilchen verfolgen“. Lies den Reisebericht mit, bis die Strahlung im Weltall ankommt.",
-  test:()=>B.reisen>0,hinweis:"Starte „Ein Lichtteilchen verfolgen“ und warte, bis die Reise im Weltall endet.",
+  test:()=>B.reisen>0,hinweis:"Die Reise ist noch nicht zu Ende.|Starte „Ein Lichtteilchen verfolgen“ und warte, bis die Strahlung im Weltall ankommt.",
   ok:"Das Licht hat den Boden erwärmt. Als Wärmestrahlung kam es vielleicht mehrmals zurück, bevor es ins Weltall entwich."},
  {id:"b4_kurve",gr:1,typ:"mc",szene:"teilchen",f:"In der Ansicht „Lichtteilchen“: Stelle „natürlich“ ein, warte kurz, dann „zusätzlich durch den Menschen“. Was macht die Temperaturkurve?",
   opts:[["Sie springt sofort auf den neuen Wert.",0,"Beobachte genauer: Die Kurve macht keinen Sprung. Erst nach und nach bleibt mehr Wärme auf der Erde."],
@@ -486,7 +494,7 @@ TASKS.push(
         ["Stimmt: Durch das Loch kann keine Wärme mehr entweichen.",0,"Durch ein Loch würde eher etwas entweichen. Die Wärmestrahlung halten Treibhausgase zurück, nicht die Ozonschicht."]],
   ok:"Richtig: Ozonloch und Treibhauseffekt sind zwei verschiedene Dinge. Das Ozonloch betrifft die UV-Strahlung der Sonne."},
  {id:"x4",gr:2,typ:"regler",szene:"erde",f:"Stelle den zusätzlichen Treibhauseffekt ein: mehr Treibhausgase als natürlich, bis das Thermometer mindestens +17 °C zeigt.",
-  test:g=>Number(temp(g).toFixed(1))>=17,hinweis:"Erhöhe die Menge über die grüne Marke „natürlich“ hinaus. Lies das Thermometer ab.",ok:"Mindestens +17 °C im Modell. Durch zusätzliche Treibhausgase steigt die mittlere Temperatur, der Meeresspiegel steigt."},
+  test:g=>Number(temp(g).toFixed(1))>=17,hinweis:"Es ist noch nicht warm genug.|Erhöhe die Menge über die grüne Marke „natürlich“ hinaus, bis das Thermometer +17 °C zeigt.",ok:"Mindestens +17 °C im Modell. Durch zusätzliche Treibhausgase steigt die mittlere Temperatur, der Meeresspiegel steigt."},
  {id:"x5",gr:2,typ:"mc",f:"Wodurch entsteht der zusätzliche Treibhauseffekt?",
   opts:[["Die Sonne scheint heute stärker als früher.",0,"In der Simulation bleibt das Sonnenlicht gleich. Die Ursache sind zusätzliche Treibhausgase."],
         ["Durch Feinstaub und Smog in den Städten.",0,"Feinstaub und Smog verschmutzen die Luft und schaden der Gesundheit. Den zusätzlichen Treibhauseffekt verursachen aber Treibhausgase."],
@@ -502,22 +510,22 @@ TASKS.push(
         ["Heute ist es 15 °C wärmer als 1910.",0,"Diagramm A zeigt die Abweichung vom Mittelwert: von etwa −0,4 °C auf +0,6 °C, also etwa 1 °C mehr."]],
   ok:"Genau. Beide Linien steigen. Das passt zur Simulation: mehr Treibhausgase, höhere Temperatur. Die genauen Werte liest du auf dem Arbeitsblatt ab."},
  {id:"u2",gr:3,typ:"regler",szene:"ursachen",f:"Mission 1: Mach die Erde im Modell mindestens +17 °C warm. Welche Quelle wirkt am stärksten?",
-  test:()=>Number(dWerte().t.toFixed(1))>=17,hinweis:"Noch zu kalt. Füge weitere Quellen hinzu und beobachte das Thermometer.",
+  test:()=>Number(dWerte().t.toFixed(1))>=17,hinweis:"Es ist noch zu kalt.|Füge weitere Quellen hinzu und beobachte das Thermometer.",
   ok:"Geschafft! Im Modell setzt das Kohlekraftwerk am meisten Kohlenstoffdioxid frei."},
  {id:"u3",gr:3,typ:"regler",szene:"ursachen",f:"Mission 2: Erreiche mindestens +16 °C nur mit Methan, also nur mit Rindern und Reisfeldern.",
   test:()=>dWerte().t>=16-1e-9&&D.n.auto+D.n.kraftwerk+D.n.heizung===0,
-  hinweis:()=>D.n.auto+D.n.kraftwerk+D.n.heizung>0?"Nimm Autos, Kohlekraftwerk und Heizungen wieder heraus: Sie setzen Kohlenstoffdioxid frei.":"Noch zu kalt. Erhöhe Rinderhaltung und Reisfelder.",
+  hinweis:()=>D.n.auto+D.n.kraftwerk+D.n.heizung>0?"Autos, Kraftwerk oder Heizungen sind noch dabei.|Nimm sie wieder heraus: Sie setzen Kohlenstoffdioxid frei.":"Es ist noch zu kalt.|Erhöhe Rinderhaltung und Reisfelder.",
   ok:"Auch Methan ist ein Treibhausgas. Es entsteht z. B. im Magen von Rindern und in überfluteten Reisfeldern."},
  {id:"u4",gr:3,typ:"regler",szene:"ursachen",f:"Mission 3 (Klimaschutz): Behalte mindestens zwei Autos und ein Kohlekraftwerk. Bring die Temperatur trotzdem auf höchstens +15,5 °C.",
   test:()=>D.n.auto>=2&&D.n.kraftwerk>=1&&dWerte().t<=15.5+1e-9,
-  hinweis:()=>D.n.auto<2||D.n.kraftwerk<1?"Stelle zuerst mindestens zwei Autos und ein Kohlekraftwerk ein.":"Noch zu warm. Probiere die grünen Maßnahmen aus.",
+  hinweis:()=>D.n.auto<2||D.n.kraftwerk<1?"Es fehlen Autos oder das Kohlekraftwerk.|Stelle mindestens zwei Autos und ein Kohlekraftwerk ein.":"Es ist noch zu warm.|Probiere die grünen Maßnahmen aus.",
   ok:"Wald nimmt Kohlenstoffdioxid auf, Strom aus Wind und Sonne ersetzt das Kohlekraftwerk. So bleibt es fast bei +15 °C."},
 );
 
 // §4.3 Aufträge Haus
 TASKS.push(
  {id:"h1",gr:4,typ:"regler",szene:"haus",f:"Öffne im Gewächshaus das Dachfenster und beobachte, was mit der warmen Luft passiert.",
-  test:()=>G.dach,hinweis:"Öffne das Dachfenster und beobachte den aufsteigenden roten Pfeil.",ok:"Die warme Luft entweicht durch das Fenster, innen wird es kühler. Bei geschlossenem Dach bleibt sie im Gewächshaus."},
+  test:()=>G.dach,hinweis:"Das Dachfenster ist noch zu.|Öffne es und beobachte den aufsteigenden roten Pfeil.",ok:"Die warme Luft entweicht durch das Fenster, innen wird es kühler. Bei geschlossenem Dach bleibt sie im Gewächshaus."},
  {id:"h2",gr:4,typ:"mc",szene:"haus",f:"Schließe das Dach wieder. Was entspricht in der Atmosphäre dem Glas des Gewächshauses?",
   opts:[["der Erdboden",0,"Der Erdboden entspricht dem Boden im Gewächshaus: Beide werden vom Sonnenlicht erwärmt."],
         ["die Treibhausgase in der Luft",1],
@@ -604,6 +612,16 @@ const SND={ctx:null,
   err(){this.tone(220,.28,"sawtooth",.07,150);},
   win(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>this.tone(f,.25,"triangle"),i*120));},
 };
+// Rückmeldefeld füllen: art "ok" (grün), "err" (rot, wackelt) oder "" (Hinweis, Akzentfarbe); kopf = was passiert ist, tun = was jetzt zu tun ist.
+// Die Texte stammen aus den Auftragsdaten und dürfen HTML enthalten. fbLeeren() blendet das Feld aus.
+function fbSetzen(el,art,kopf,tun=""){if(typeof el==="string")el=$(el);if(!el)return;
+  el.className="fb "+(art||"info");el.innerHTML=`<span class="ic" aria-hidden="true">${art==="ok"?"✓":art==="err"?"✗":"i"}</span><span class="kopf">${kopf}</span>${tun?`<span class="tun">${tun}</span>`:""}`;
+  void el.offsetWidth;el.classList.add("neu");
+  const r=el.getBoundingClientRect();   // liegt das Feld unter dem Bildschirmrand, ins Bild holen
+  if(r.height&&(r.bottom>innerHeight||r.top<0))el.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});}
+function fbLeeren(el){if(typeof el==="string")el=$(el);if(el){el.className="";el.innerHTML="";}}
+// Hinweis aus den Auftragsdaten: „Kopfzeile|Was tun“
+const hinweisTeile=h=>{const [k,t]=String(h).split("|");return t?[k,t]:["Das passt noch nicht.",k];};
 // Vollbild nur für die Simulationskarte; Ersatz-Vollbild, wenn der Browser ablehnt (Google-Sites-Rahmen)
 const FS={
   el:()=>document.fullscreenElement||document.webkitFullscreenElement||null,
@@ -803,7 +821,7 @@ function gruppenLeiste(){const cur=G.fazit?-1:TASKS[G.cur].gr;fortListe();
 const fokusZiel=sz=>sz==="haus"?$("#dach .on"):sz==="ursachen"?$("#dQuellen button:not(:disabled)"):sz==="teilchen"?$("#bFolge"):$("#reg");
 function zeigeTask(i){
   G.cur=i;G.fazit=false;const t=TASKS[i],ts=TASKS.filter(x=>x.gr===t.gr),nr=ts.indexOf(t)+1,d=!!S.done[t.id];
-  G.stufe=0;G.versuchFertig=d;$("#versuchFb").textContent="";$("#versuchFb").className="";
+  G.stufe=0;G.versuchFertig=d;fbLeeren("#versuchFb");
   if(t.szene)G.modus=t.szene;
   let h=`<span class="kicker">${GRUPPEN[t.gr]} · Auftrag ${nr} von ${ts.length}</span>`;
   if(t.typ!=="regler")h+=`<p class="frage">${t.f}</p>`;
@@ -817,20 +835,20 @@ function zeigeTask(i){
   $("#task").innerHTML=h;
   if(t.typ==="regler")$("#zumVersuch").onclick=()=>{G.modus=t.szene;render();const el=fokusZiel(t.szene);if(el){el.focus();el.scrollIntoView({block:"center"});}};
   if(d&&t.typ==="mc")fbOk(t);
-  if(t.typ==="frei"&&!d)$("#fb").innerHTML="Schreibe deine Antwort zuerst ins Heft.";
+  if(t.typ==="frei"&&!d)fbSetzen("#fb","","Schreibe deine Antwort zuerst ins Heft.","Tippe dann auf „Lösung aufklappen“ und vergleiche.");
   $$("#task .opt").forEach(b=>b.onclick=()=>antwort(t,+b.dataset.k));
-  const lb=$("#loesBtn");if(lb)lb.onclick=()=>{$("#loes").hidden=false;lb.hidden=true;erledigt(t);$("#fb").className="fb ok";$("#fb").innerHTML="<b>Erledigt!</b>Stimmt deine Antwort mit der Lösung überein? Ergänze, was fehlt.";};
+  const lb=$("#loesBtn");if(lb)lb.onclick=()=>{$("#loes").hidden=false;lb.hidden=true;erledigt(t);fbSetzen("#fb","ok","Erledigt!","Vergleiche deine Antwort mit der Lösung und ergänze, was fehlt.");};
   $("#zur").onclick=()=>zeigeTask(Math.max(0,i-1));
   $("#vor").onclick=()=>i<TASKS.length-1?zeigeTask(i+1):fazit();
   gruppenLeiste();render();}
-function fbOk(t,txt){const fb=$("#fb");fb.className="fb ok";fb.innerHTML=`<b>✓ Richtig!</b>${txt||t.ok}`;}
+function fbOk(t,txt){fbSetzen("#fb","ok","Richtig!",txt||t.ok);}
 function erledigt(t){if(S.done[t.id])return;S.done[t.id]=true;save();fort();
   if(fertig()===TASKS.length){SND.win();}else SND.ok();}
 function antwort(t,k){SND.init();const o=t.opts[k],b=$(`#task .opt[data-k="${k}"]`);
   if(o[1]){$$("#task .opt").forEach(x=>x.disabled=true);b.classList.add("ok");b.querySelector(".mk").innerHTML=ICON.check;
     fbOk(t);erledigt(t);}
   else{(G.falsch[t.id]=G.falsch[t.id]||[]).push(k);b.classList.add("err");b.disabled=true;b.querySelector(".mk").innerHTML=ICON.x;
-    const fb=$("#fb");fb.className="fb err";fb.innerHTML=`<b>Noch nicht.</b>${o[2]}`;SND.err();}}
+    fbSetzen("#fb","err",`Antwort ${"ABCD"[k]} stimmt nicht.`,`${o[2]} Wähle eine andere Antwort.`);SND.err();}}
 // zwei Liniendiagramme wie auf dem Arbeitsblatt
 function diagramm(){return Object.values(DIAGRAMM).map(d=>{const W=440,H=176,l=64,r=18,o=40,u=34,
   X=v=>l+(v-d.x[0])/(d.x[1]-d.x[0])*(W-l-r),Y=v=>o+(d.y[1]-v)/(d.y[1]-d.y[0])*(H-o-u),
@@ -851,20 +869,20 @@ function zeigeVersuch(){
   const t=TASKS[G.cur],panel=$("#versuch"),fb=$("#versuchFb");
   panel.hidden=G.fazit||!t||t.typ!=="regler"||t.szene!==G.modus;
   if(panel.hidden)return;
-  if(fb.classList.contains("fehlt")){fb.className="";fb.textContent="";}
+  if(fb.classList.contains("err"))fbLeeren(fb);
   $("#versuchText").textContent=G.stufe===1?t.danach:t.f;
   $("#pruefen").textContent=G.versuchFertig?"Noch einmal versuchen":"Einstellung prüfen";
   $("#pruefen").classList.toggle("sec",G.versuchFertig);
   $("#versuchWeiter").hidden=!G.versuchFertig;
   panel.classList.toggle("fertig",G.versuchFertig);$("#geschafft").hidden=!G.versuchFertig;
-  if(G.versuchFertig){fb.className="";fb.textContent="";$("#geschafftText").textContent=t.ok;}}
+  if(G.versuchFertig){fbLeeren(fb);$("#geschafftText").textContent=t.ok;}}
 function pruefeRegler(){
   const t=TASKS[G.cur],fb=$("#versuchFb");
   if(!t||t.typ!=="regler"||t.szene!==G.modus)return;
   SND.init();
-  if(G.versuchFertig){G.versuchFertig=false;G.stufe=0;fb.className="";fb.textContent="";zeigeVersuch();satz();return;}
-  if(!t.test(G.g,G.stufe)){fb.className="fehlt";fb.textContent=typeof t.hinweis==="function"?t.hinweis(G.g,G.stufe):t.hinweis;SND.err();return;}
-  if(t.danach&&G.stufe===0){G.stufe=1;fb.className="";fb.textContent="Erste Beobachtung festgehalten.";zeigeVersuch();return;}
+  if(G.versuchFertig){G.versuchFertig=false;G.stufe=0;fbLeeren(fb);zeigeVersuch();satz();return;}
+  if(!t.test(G.g,G.stufe)){const [k,tun]=hinweisTeile(typeof t.hinweis==="function"?t.hinweis(G.g,G.stufe):t.hinweis);fbSetzen(fb,"err",k,tun);SND.err();return;}
+  if(t.danach&&G.stufe===0){G.stufe=1;fbSetzen(fb,"ok","Erste Beobachtung festgehalten.","Lies den neuen Auftrag oben, stelle den Regler ein und prüfe wieder.");zeigeVersuch();return;}
   G.versuchFertig=true;erledigt(t);zeigeVersuch();satz();}
 </script>
 <script>

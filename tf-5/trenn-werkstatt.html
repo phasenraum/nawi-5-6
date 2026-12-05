@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <!-- §1 Kopf -->
-<!-- Trenn-Werkstatt · Lernspiel NaWi 5/6, TF 5 Wasser und Luft, Baustein 130 · Stand 29.11.2026 (Überarbeitung: neun Aufträge, Trenn-Plan, Stoff-Kartei)
+<!-- Trenn-Werkstatt · Lernspiel NaWi 5/6, TF 5 Wasser und Luft, Baustein 130 · Stand 05.12.2026 (klarere Rückmeldungen; 29.11.2026 Überarbeitung: neun Aufträge, Trenn-Plan, Stoff-Kartei)
      Zweck: Trennverfahren aus Stoffeigenschaften begründen – Trenn-Plan legen und ausführen,
      falsche Wahl zeigt die Folge, nach jedem Schritt die genutzte Stoffeigenschaft wählen
      Zielgerät: iPad quer und halber Bildschirm quer; läuft auch am Laptop und an der Tafel -->
@@ -21,8 +21,8 @@
     §2.7 Probenkarten    Bebilderte Auftragsauswahl
     §2.3 Werkstatt     Kopfleiste (.hud), Bühne (.stage), Werkbank (.tools), Trenn-Plan (.plan)
     §2.6 Handgriffe    Direkte Bedienung am Werktisch
-    §2.4 Schritte      Schrittfeld (.step), Rückmeldung (.fb), Auswahl (.wahl)
-    §2.5 Fenster       .ovl, .card, Nuss-Sprechblase, Ergebnis
+    §2.4 Schritte      Schrittfeld (.step), Rückmeldung (.fb mit .ic/.kopf/.tun/.mehr/.zahl), Auswahl (.wahl)
+    §2.5 Fenster       .ovl, .card, Nuss-Sprechblase, Was-tun-Zeile (.tun-zeile), Ergebnis
     §2.9 Laborbuch       Beobachtungen, Notizen und Sicherung
     §2.10 Werkstattführung   Bedienung und schmale Bildschirmgrößen
     §2.8 Forschungslabor     Bedienung, Modellwaage und Versuchsbuch
@@ -44,7 +44,7 @@
     §4.9 Handgriffe    Werkzeuge, Ziele und Reihenfolge je Verfahren
     §4.10 Forschungsfälle    Proben, Geräte, Vorhersagen und Auswertung
   §5 Logik
-    §5.1 Hilfen        $, esc, ICON, sterne(), FS (Vollbild), SND (Töne)
+    §5.1 Hilfen        $, esc, ICON, sterne(), FS (Vollbild), SND (Töne), fb()/fbHtml()/fbGezeigt(), ohneAuftakt(), tunZeile()
     §5.2 Speicher      KEY, S, save(), lokale Bestleistungen und Protokolle
     §5.3 Spielzustand  GM, variante(), startFall(), zst(), punkte(), uiHud()
     §5.4 Gefäße zeichnen   inhalt(), gefaess(), lupe()
@@ -253,10 +253,21 @@ body:has(.ersatz-fs){overflow:hidden}
 .wahl .btn{min-height:46px;font-size:.98rem;padding:4px 8px}
 .wahl.lang{grid-template-columns:1fr;gap:7px}
 .wahl.lang .btn{justify-content:flex-start;text-align:left;font-family:var(--body);font-size:.95rem;line-height:1.25;padding:6px 14px}
-.fb{min-height:3.4em;margin:6px 0;padding:8px 12px;border-radius:12px;font-size:.92rem;font-weight:700;background:#F1F5F9;color:var(--tx2)}
-.fb.ok{background:var(--ok-bg);color:var(--ok)}
-.fb.bad{background:var(--err-bg);color:var(--err)}
-.fb:empty{background:none}
+/* Rückmeldung: Symbol, Kopfzeile (was passiert ist), darunter was jetzt zu tun ist; neue Meldungen wackeln (Fehler) bzw. ploppen kurz */
+.fb{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:10px;align-items:start;margin:6px 0;padding:8px 12px;border-radius:14px;
+  font-size:.94rem;font-weight:700;line-height:1.3;background:var(--acc-bg);color:var(--tx);box-shadow:inset 5px 0 0 var(--acc)}
+.fb:empty{display:none}
+.fb .ic{grid-row:1/span 4;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font:900 1rem/1 var(--body)}
+.fb .kopf{font-weight:800;color:var(--acc-d)}
+.fb .tun,.fb .mehr,.fb .zahl{grid-column:2}
+.fb .mehr{margin-top:2px;font-size:.88rem;font-weight:600;color:var(--tx2)}
+.fb .zahl{justify-self:start;margin-top:4px;padding:1px 9px;border-radius:99px;background:#fff;font-size:.78rem;color:var(--err)}
+.fb.ok{background:var(--ok-bg);box-shadow:inset 5px 0 0 var(--ok)}.fb.ok .ic{background:var(--ok)}.fb.ok .kopf{color:var(--ok)}
+.fb.bad{background:var(--err-bg);box-shadow:inset 5px 0 0 var(--err)}.fb.bad .ic{background:var(--err)}.fb.bad .kopf{color:var(--err)}
+.fb.neu.bad{animation:fbWackeln .5s}.fb.neu:not(.bad){animation:fbPop .35s}
+@keyframes fbWackeln{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@keyframes fbPop{0%{transform:scale(.97);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.fb.neu{animation:none!important}}
 .step .acts{display:flex;gap:10px;margin-top:8px}
 @media (max-width:560px){.wahl{grid-template-columns:repeat(2,1fr)}}
 
@@ -285,6 +296,10 @@ body:has(.ersatz-fs){overflow:hidden}
 .steps b{font-family:var(--display);font-weight:800;font-size:1.05rem}
 .steps span{font-size:.9rem;color:var(--tx2);line-height:1.3}
 .achtung{padding:8px 12px;border-radius:12px;background:#FEF9C3;color:#713F12;font-weight:800;font-size:.95rem;margin:0 0 8px}
+/* Was-tun-Zeile in Hinweis- und Fehlerfenstern */
+.tun-zeile{display:flex;gap:10px;align-items:center;margin:0 0 10px;padding:10px 14px;border-radius:12px;background:#FEF9C3;
+  box-shadow:inset 0 0 0 2px var(--gold);font-weight:800;text-align:left;color:var(--tx)}
+.tun-zeile>span:first-child{font-size:1.3rem;color:#B45309;line-height:1}
 .bigstars{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:8px 0 6px}
 .bigstars svg{width:58px;height:58px}
 .bigstars .s{animation:starpop .55s cubic-bezier(.3,1.7,.5,1) both}
@@ -324,8 +339,8 @@ body:has(.ersatz-fs){overflow:hidden}
 .lab .box h2 small{font-size:.85rem;font-weight:600;letter-spacing:0}
 .tool{border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--acc-line),0 2px 0 var(--acc-line)}
 .tool:enabled:hover{background:var(--acc-bg);box-shadow:inset 0 0 0 2px var(--acc)}
-.step .fb:empty{display:none}.plan li{flex-wrap:wrap}.plan em{flex:1;min-width:8em}
-.fb{min-height:0}.stage-name{line-height:1.2}.stage-spalte{padding-inline:1px}
+.plan li{flex-wrap:wrap}.plan em{flex:1;min-width:8em}
+.stage-name{line-height:1.2}.stage-spalte{padding-inline:1px}
 .btn,.btn.klein{border-radius:12px}.lab-jump{display:none}.hand-punkt{background:#ffffff38}
 .ersatz-fs{position:fixed;inset:0;z-index:10;overflow:auto;background:var(--bg)}
 #app:fullscreen,#app:-webkit-full-screen{overflow:auto;background:var(--bg)}
@@ -360,6 +375,7 @@ body:has(.ersatz-fs){overflow:hidden}
 .for-action{margin-top:12px}
 .for-alert{padding:9px 12px;background:#fff6dc;color:#684300;border-radius:9px;margin-top:8px}
 .for-yes{background:#e1f6ed;color:#155e49}
+.for-main .fb{margin-top:10px}
 .for-output{background:linear-gradient(160deg,#f9faff 0%,#f0f5fb 100%);min-height:200px}
 .for-idle{min-height:116px;display:grid;place-items:center;border:1px dashed #a7b4ca;border-radius:12px;text-align:center;padding:14px;color:#475569}
 .for-idle img{width:auto;height:85px;max-width:100%;object-fit:contain;mix-blend-mode:multiply}
@@ -437,7 +453,7 @@ body:has(.ersatz-fs){overflow:hidden}
 <body>
 <!-- §3 Oberfläche -->
 <div id="app"></div>
-<footer class="foot">Stand 29.11.2026</footer>
+<footer class="foot">Stand 05.12.2026</footer>
 
 <template id="tpl-titel">
   <header class="homebar wrap">
@@ -1076,6 +1092,18 @@ const SND={ctx:null,
   win(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>this.tone(f,.25,"triangle"),i*120));},
   click(){this.tone(700,.05,"sine",.06);},
 };
+// Rückmeldung: art "ok" (grün), "bad" (rot, wackelt) oder "" (Hinweis, indigo); kopf = was passiert ist, tun = was jetzt zu tun ist,
+// mehr = Erklärung in kleinerer Schrift, zahl = Fehlerzähler. Jede Meldung wackelt bzw. ploppt nur beim ersten Zeigen.
+let FB_ID=0,FB_GEZEIGT=0;
+const fb=(art,kopf,tun="",mehr="",zahl="")=>({art,kopf,tun,mehr,zahl,id:++FB_ID});
+const fbInnen=f=>`<span class="ic" aria-hidden="true">${f.art==="ok"?"✓":f.art==="bad"?"✗":"i"}</span><span class="kopf">${esc(f.kopf)}</span>`
+  +`${f.tun?`<span class="tun">${esc(f.tun)}</span>`:""}${f.mehr?`<span class="mehr">${esc(f.mehr)}</span>`:""}${f.zahl?`<span class="zahl">${esc(f.zahl)}</span>`:""}`;
+const fbHtml=f=>f?`<div class="fb ${f.art||"info"}${f.id>FB_GEZEIGT?" neu":""}" role="status">${fbInnen(f)}</div>`:"";
+const fbGezeigt=()=>{FB_GEZEIGT=FB_ID;};
+// „Richtig! …“, „Nein. …“ am Anfang der Datentexte abtrennen (die Kopfzeile sagt das schon)
+const ohneAuftakt=t=>String(t).replace(/^(Richtig!|Nein\.|Vorsicht!)\s*/,"");
+// Zeile „Was du jetzt tust“ in Hinweis- und Fehlerfenstern
+const tunZeile=t=>`<p class="tun-zeile"><span aria-hidden="true">➜</span><span>${esc(t)}</span></p>`;
 
 // §5.2 Speicher
 const KEY="trennwerkstatt-nawi56-v1";
@@ -1324,9 +1352,11 @@ function handBuehne(stage){
   bewegungZeigen(griff,0);
   const quelle=$(".griff",stage),ziel=$(".ziel",stage),feld=$(".hand-bild",stage);
   let zug=null,gezogen=false,gewaehlt=false;
-  const hinweis=t=>{$("#hand-hinweis").textContent=t;};
+  // Hinweiszeile unter dem Werktisch: ohne Kopfzeile schlichter Text, mit Kopfzeile als Hinweisfeld (Symbol, Kopfzeile, Was tun)
+  const hinweis=(t,kopf)=>{const h=$("#hand-hinweis");if(!kopf){h.className="hand-hinweis";h.textContent=t;return;}
+    h.className="hand-hinweis fb info";h.innerHTML=fbInnen(fb("",kopf,t));void h.offsetWidth;h.classList.add("neu");};
   const startText="Ziehe vom durchgezogenen zum gestrichelten Kreis. Du kannst auch erst den Griff und dann das Ziel antippen.";
-  function auswahl(){gewaehlt=true;quelle.classList.add("aktiv");quelle.setAttribute("aria-pressed","true");hinweis("Jetzt das Ziel antippen: "+griff.ziel+".");}
+  function auswahl(){gewaehlt=true;quelle.classList.add("aktiv");quelle.setAttribute("aria-pressed","true");hinweis("Tippe jetzt das Ziel an: "+griff.ziel+".","Griff gewählt.");}
   function position(ev){
     const box=feld.getBoundingClientRect(),dx=(ev.clientX-zug.x)*360/box.width,dy=(ev.clientY-zug.y)*176/box.height;
     const vx=griff.zu[0]-griff.von[0],vy=griff.zu[1]-griff.von[1];
@@ -1347,10 +1377,10 @@ function handBuehne(stage){
     const erreicht=position(e).imZiel;
     zurueck();
     if(!gezogen)return;
-    if(erreicht)aktion("hand");else hinweis("Der Griff ist zurück am Start. Ziehe ihn bis in den gestrichelten Kreis.");
+    if(erreicht)aktion("hand");else hinweis("Ziehe ihn bis in den gestrichelten Kreis.","Der Griff ist zurück am Start.");
   };
   quelle.onclick=()=>{if(gezogen){gezogen=false;return;}auswahl();};
-  ziel.onclick=()=>{if(gewaehlt)aktion("hand");else hinweis("Wähle zuerst den Griff: "+griff.griff+".");};
+  ziel.onclick=()=>{if(gewaehlt)aktion("hand");else hinweis("Wähle zuerst den Griff: "+griff.griff+".","Das ist das Ziel.");};
 }
 
 // §5.6 Anzeige
@@ -1410,43 +1440,46 @@ function ui(){uiHud();uiStage();uiTools();uiPlan();uiStep();}
 // §5.7 Aktionen
 // Ein fehlgeschlagenes Verfahren ist nur als nächster Schritt gesperrt; später im Plan darf es wieder vorkommen.
 const gesperrt=v=>v==="kost"?GM.fehl.includes(v):GM.fehl.includes(v)&&!GM.plan2.length;
-const FALLE_TEXT="Stopp! Im Labor wird nichts probiert, auch kein Kaffee, keine Brühe und kein Saft. Gefäße und Proben im Labor können verunreinigt sein. Das kostet 150 Punkte.";
 const AKT={
  verf(v){if(GM.phase!=="planen"||gesperrt(v)||!GM.f.tools.includes(v))return;
-  if(VERF[v].falle){GM.fe.kost++;GM.fehl.push(v);GM.fb={art:"bad",text:FALLE_TEXT};SND.wrong();return;}
-  if(GM.plan2.length>=PLAN_MAX){GM.fb={art:"bad",text:`Dein Plan hat schon ${PLAN_MAX} Schritte. Nimm zuerst einen heraus.`};SND.nope();return;}
+  if(VERF[v].falle){GM.fe.kost++;GM.fehl.push(v);
+   GM.fb=fb("bad","Stopp! Im Labor wird nichts probiert.","Plane deinen Trennweg mit den Verfahren auf der Werkbank.","Proben im Labor können verunreinigt sein. Das kostet 150 Punkte.");SND.wrong();return;}
+  if(GM.plan2.length>=PLAN_MAX){GM.fb=fb("",`Dein Plan hat schon ${PLAN_MAX} Schritte.`,"Nimm zuerst einen Schritt mit × heraus.");SND.nope();return;}
   GM.plan2.push(v);GM.fb=null;SND.click();},
  weg(k){if(GM.phase!=="planen")return;GM.plan2.splice(Number(k),1);SND.click();},
  start(){if(!["planen","bereit"].includes(GM.phase)||!GM.plan2.length)return;
-  if(GM.fehl.includes(GM.plan2[0])){GM.fb={art:"bad",text:`${VERF[GM.plan2[0]].n} hast du an dieser Probe schon ausprobiert. Ändere den ersten Schritt deines Plans.`};SND.nope();return;}
+  if(GM.fehl.includes(GM.plan2[0])){GM.fb=fb("",`${VERF[GM.plan2[0]].n} hast du an dieser Probe schon ausprobiert.`,"Ändere den ersten Schritt deines Plans.");SND.nope();return;}
   GM.zug=true;GM.gestartet=true;GM.weg=[];GM.fb2=null;GM.zeig=null;GM.v=GM.plan2.shift();GM.hand=0;GM.phase="handeln";SND.click();},
- aendern(){if(GM.phase!=="bereit")return;GM.phase="planen";GM.fb={art:"",text:"Ändere deinen Plan und führe ihn dann weiter aus."};SND.click();},
+ aendern(){if(GM.phase!=="bereit")return;GM.phase="planen";GM.fb=fb("","Du kannst deinen Plan jetzt ändern.","Nimm Schritte mit × heraus oder tippe neue an. Dann führe ihn weiter aus.");SND.click();},
  hand(){if(GM.phase!=="handeln")return;
   if(++GM.hand<grifffolge().length){SND.click();return;}
   const v=GM.v,st=zst(),tr=st.ok[v];
-  if(tr){GM.tr=tr;GM.zeig={v,ok:true,neu:true,r:tr.r||[]};GM.phase="eig";GM.fb={art:"ok",text:tr.t};SND.found();}
+  if(tr){GM.tr=tr;GM.zeig={v,ok:true,neu:true,r:tr.r||[]};GM.phase="eig";GM.fb=fb("ok",`${VERF[v].n} hat geklappt.`,"",tr.t);SND.found();}
   else{const w=st.w&&st.w[v],rest=GM.plan2.length;GM.fe.verf++;GM.fehl.push(v);GM.plan2=[];GM.zeig={v,ok:false,neu:true,r:w&&w[1]||[]};GM.phase="panne";
-   GM.fb={art:"bad",text:(w?w[0]:VERF[v].nix)+" Zum Glück war das nur eine kleine Probe."+(rest?" Der Rest deines Plans passt so nicht mehr. Plane neu.":"")};SND.wrong();}},
+   // Fehlerzähler je Schritt: ab dem zweiten Fehlversuch zeigt die Ersatzprobe einen Tipp
+   const n=GM.fehl.filter(x=>x!=="kost").length;
+   GM.fb=fb("bad",`${VERF[v].n} passt hier nicht.`,"Nimm eine Ersatzprobe und plane neu."+(rest?" Der Rest deines Plans passt so nicht mehr.":""),
+     w?w[0]:VERF[v].nix,n<2?"Fehler 1 von 2 · beim 2. Fehler bekommst du einen Tipp":`Fehler ${n} · mit der Ersatzprobe bekommst du einen Tipp`);SND.wrong();}},
  neu(){if(GM.phase!=="panne")return;GM.zeig=null;GM.phase="planen";SND.click();
   const nachschub=GM.proben===0;if(nachschub)GM.fe.probe++;else GM.proben--;
-  GM.fb={art:"",text:(nachschub?"Deine Ersatzproben waren aufgebraucht. Nuss hat Nachschub geholt (−100 Punkte). ":"Du nimmst eine Ersatzprobe. ")
-   +(GM.fehl.filter(x=>x!=="kost").length>=2?"Tipp: "+zst().tipp:"Überlege zuerst: Was ist gelöst, was ist nicht gelöst? Schau in die Stoff-Kartei.")};},
+  GM.fb=fb("",nachschub?"Nuss hat Nachschub geholt (−100 Punkte).":"Du hast eine Ersatzprobe genommen.",
+   GM.fehl.filter(x=>x!=="kost").length>=2?"Tipp: "+zst().tipp:"Überlege: Was ist gelöst, was nicht? Schau in die Stoff-Kartei und plane neu.");},
  eig(e){if(GM.phase!=="eig"||GM.weg.includes(e))return;const V=VERF[GM.v],merk=GM.tr.merk||V.merk;
-  if(e===V.e||e===V.weitereEigenschaft){SND.found();GM.weg=[];if(GM.tr.frage){GM.phase="frage";GM.fb2={art:"ok",text:"Richtig! "+merk};}else weiter("Richtig! "+merk);}
-  else{GM.fe.eig++;GM.weg.push(e);GM.fb2={art:"bad",text:EIG[e].wo+" "+V.denk};SND.wrong();}},
+  if(e===V.e||e===V.weitereEigenschaft){SND.found();GM.weg=[];if(GM.tr.frage){GM.phase="frage";GM.fb2=fb("ok",`Richtig: ${EIG[e].n}.`,"",merk);}else weiter(merk,`Richtig: ${EIG[e].n}.`);}
+  else{GM.fe.eig++;GM.weg.push(e);GM.fb2=fb("bad",`${EIG[e].n} nutzt du ${V.bei} nicht.`,V.denk,EIG[e].wo);SND.wrong();}},
  frage(k){if(GM.phase!=="frage"||GM.weg.includes(k))return;const a=GM.tr.frage.a[+k];
-  if(a[1]){SND.found();weiter(a[2]);}else{GM.fe.frage++;GM.weg.push(k);GM.fb2={art:"bad",text:a[2]};SND.wrong();}},
+  if(a[1]){SND.found();weiter(ohneAuftakt(a[2]));}else{GM.fe.frage++;GM.weg.push(k);GM.fb2=fb("bad","Diese Antwort stimmt nicht.",ohneAuftakt(a[2])+" Wähle eine andere Antwort.");SND.wrong();}},
  kartei(){karteiZeigen();},
  fertig(){if(GM.phase==="ende")abschluss();},
 };
-// Schritt abgeschlossen: in den Trenn-Plan eintragen, dann nächster geplanter Schritt oder weiterplanen
-function weiter(text){const tr=GM.tr;GM.plan.push({v:GM.v,p:tr.p,beobachtung:tr.t});GM.weg=[];GM.fb2=null;
+// Schritt abgeschlossen: in den Trenn-Plan eintragen, dann nächster geplanter Schritt oder weiterplanen; text = Erklärung zur richtigen Antwort
+function weiter(text,kopf="Richtig!"){const tr=GM.tr;GM.plan.push({v:GM.v,p:tr.p,beobachtung:tr.t});GM.weg=[];GM.fb2=null;
   GM.fehl=GM.fe.kost?["kost"]:[];
   if(tr.zu==="ENDE"){const rest=GM.plan2.length;GM.plan2=[];GM.phase="ende";
-    GM.fb={art:"ok",text:text+" "+GM.f.fertig+(rest?" Die übrigen geplanten Schritte brauchst du nicht mehr.":"")};return;}
+    GM.fb=fb("ok",kopf+" Der Auftrag ist geschafft.","Tippe auf „Auftrag abschließen“.",text+" "+GM.f.fertig+(rest?" Die übrigen geplanten Schritte brauchst du nicht mehr.":""));return;}
   GM.sid=tr.zu;GM.zeig=null;
-  if(GM.plan2.length){GM.phase="bereit";GM.fb={art:"ok",text};}
-  else{GM.fe.nach++;GM.phase="planen";GM.fb={art:"ok",text:text+" Dein Plan ist zu Ende, das Ziel aber noch nicht erreicht. Plane die nächsten Schritte (−50 Punkte)."};}}
+  if(GM.plan2.length){GM.phase="bereit";GM.fb=fb("ok",kopf,`Mach weiter mit: ${VERF[GM.plan2[0]].n}.`,text);}
+  else{GM.fe.nach++;GM.phase="planen";GM.fb=fb("",kopf+" Aber dein Plan ist zu Ende, das Ziel noch nicht erreicht.","Plane die nächsten Schritte auf der Werkbank (−50 Punkte).",text);}}
 function aktion(a,v){if(!GM||GM.done||$("#ovl")||!AKT[a])return;SND.init();AKT[a](v);ui();
   if(["verf","hand","start","weg"].includes(a)){
     const naechstes=GM.phase==="handeln"?$(".hand-punkt.griff"):a==="verf"?$(`#tools [data-v="${v}"]`):$("#step button");
@@ -1546,7 +1579,7 @@ const VIEWS={
   app().appendChild(v);bindSnd(v);FS.bind(v);
   $("#neueKlasse",v).onclick=neueKlasse;
   $("#cases",v).onclick=e=>{const c=e.target.closest("[data-i]");if(!c)return;const i=Number(c.dataset.i);SND.init();
-    if(!offen(i)){SND.nope();overlay(`<div class="kicker">Reihe ${Math.floor(i/3)+1}</div><h2>Noch an der Pinnwand festgesteckt</h2><p>Löse zuerst zwei Aufträge aus Reihe ${Math.floor(i/3)}. Dann öffnet sich diese Reihe.</p><div class="acts"><button class="btn" data-close>Verstanden</button></div>`,null,"mid");return;}
+    if(!offen(i)){SND.nope();overlay(`<div class="kicker">Reihe ${Math.floor(i/3)+1}</div><h2>Noch an der Pinnwand festgesteckt</h2>${tunZeile(`Löse zuerst zwei Aufträge aus Reihe ${Math.floor(i/3)}. Dann öffnet sich diese Reihe.`)}<div class="acts"><button class="btn" data-close>Verstanden</button></div>`,null,"mid");return;}
     SND.click();go("werk",i);};
   $("#zuAuftraegen",v).onclick=()=>$("#auftraegeTitel",v).focus();
   $("#zuForschung",v).onclick=()=>go("forschung");
@@ -1704,9 +1737,10 @@ function forErgebnis(i,akte){
     <p>${schritt.beobachtung}</p>${forStoffspur(i,akte,ergebnis)}
     <details class="for-bilanz"><summary>Gesamte Stoffbilanz · ${gesamt} g</summary>${gefaesse}${forZeile(schritt.rest,schritt.probe,gesamt)}
     <p class="for-meta">Die Balken zeigen den Anteil an der Ausgangsmasse.</p></details>
-    ${pos?`<div class="for-alert ${ergebnis.tipp===akte.tipp?"for-yes":""}">
-      <b>${ergebnis.tipp===akte.tipp?"Deine Vermutung stimmt.":"Dein Ergebnis weicht von der Vermutung ab."}</b>
-      ${i===2?`Vermutet: ${f.tipps[akte.tipp]}. Am Ende sind ${ergebnis.anzahl} Sammelgefäße gefüllt.`:`Vermutet: ${f.tipps[akte.tipp]}. Beobachtet: ${f.tipps[ergebnis.tipp]}.`}</div>`:
+    ${pos?`<div class="fb ${ergebnis.tipp===akte.tipp?"ok":"info"}" role="status">${fbInnen({art:ergebnis.tipp===akte.tipp?"ok":"",
+      kopf:ergebnis.tipp===akte.tipp?"Deine Vermutung stimmt.":"Dein Ergebnis weicht von der Vermutung ab.",
+      tun:ergebnis.tipp===akte.tipp?"":"Vergleiche Vermutung und Stoffbilanz. Woran liegt der Unterschied?",
+      mehr:i===2?`Vermutet: ${f.tipps[akte.tipp]}. Am Ende sind ${ergebnis.anzahl} Sammelgefäße gefüllt.`:`Vermutet: ${f.tipps[akte.tipp]}. Beobachtet: ${f.tipps[ergebnis.tipp]}.`})}</div>`:
     `<button class="btn sec klein" data-for="schritt" data-wert="${k+1}">Nächste Zwischenbilanz</button>`}</section>`;
 }
 
@@ -1724,6 +1758,8 @@ function forVerlauf(i,akte){
   }).join("");
   return `<section class="for-compare"><h2>Deine Versuchsreihe</h2><p class="for-note">Öffne eine Stoffbilanz zum Vergleichen.</p><div class="for-log">${karten}</div></section>`;
 }
+// FOR_FB_NEU: Antwort wurde gerade gewählt – Rückmeldung wackelt bzw. ploppt nur bei diesem Zeichnen
+let FOR_FB_NEU=false;
 function forAuswertung(i,akte){
   const f=FOR_FAELLE[i];
   if(!forBelegt(i,akte)&&!akte.geloest)return `<section class="for-compare"><h2>Dein Forschungsauftrag</h2><p>${f.auftrag}</p></section>`;
@@ -1731,7 +1767,8 @@ function forAuswertung(i,akte){
   return `<section class="for-panel for-check" id="for-beleg" tabindex="-1"><h2>${akte.geloest?"Forschungsfall gelöst":"Dein Schluss aus den Versuchen"}</h2>
     <p>${f.pruefung}</p><div class="for-options">${Object.entries(f.antworten).map(([id,a])=>
       forKnopf("antwort",id,a[0],akte.antwort===id,akte.geloest&&akte.antwort!==id)).join("")}</div>
-    ${antwort?`<div class="for-alert ${akte.geloest?"for-yes":""}" role="status"><b>${akte.geloest?"Richtig begründet.":"Prüfe deine Begründung."}</b> ${antwort[1]}</div>`:""}
+    ${antwort?`<div class="fb ${akte.geloest?"ok":"bad"}${FOR_FB_NEU?" neu":""}" role="status">${fbInnen(akte.geloest?{art:"ok",kopf:"Richtig begründet.",mehr:antwort[1]}
+      :{art:"bad",kopf:`„${antwort[0]}“ stimmt nicht.`,tun:"Schau in die Stoffbilanz und wähle eine andere Antwort.",mehr:antwort[1]})}</div>`:""}
     ${akte.geloest?`<div class="for-action">${i<2?`<button class="btn" data-for="fall" data-wert="${i+1}">Zum nächsten Forschungsfall</button>`:'<button class="btn" data-for="zurueck">Zur Auftragsübersicht</button>'}</div>`:""}</section>`;
 }
 function forSeite(i,akte){
@@ -1798,10 +1835,10 @@ VIEWS.forschung=function(start){
     }else if(a==="antwort"){
       if(akte.geloest)return;
       akte.antwort=w;akte.geloest=w===FOR_FAELLE[i].richtig;
-      if(akte.geloest){SND.init();SND.found();}
-      fokus="#for-beleg";
+      SND.init();if(akte.geloest)SND.found();else SND.wrong();
+      fokus="#for-beleg";FOR_FB_NEU=true;
     }
-    zeichnen(fokus);
+    zeichnen(fokus);FOR_FB_NEU=false;
   };
   zeichnen();
 };
@@ -1972,7 +2009,7 @@ function uiPlan(){const p=GM.phase,fertig=GM.plan.map((s,i)=>`<li><i>${i+1}</i><
   $("#plan").innerHTML=alle.length?alle.join(""):`<li class="leer">Noch kein Schritt geplant. Tippe auf der Werkbank die Verfahren an.</li>`;
   const hinweis=$("#werkbankHinweis");
   if(hinweis)hinweis.textContent=p==="planen"?"Tippe die Verfahren in der Reihenfolge an, in der du sie einsetzen willst.":"Dein Plan läuft gerade.";}
-function uiStep(){const st=zst(),p=GM.phase,F=(f)=>`<div class="fb ${f?f.art:""}" role="status">${f?esc(f.text):""}</div>`;let h="";
+function uiStep(){const st=zst(),p=GM.phase,F=fbHtml;let h="";
   if(p==="planen")h=`<div class="frage"><p><b>Auf dem Werktisch:</b> ${esc(st.inh)}</p><p>${GM.plan2.length?"Ergänze deinen Plan oder führe ihn aus.":"Plane deinen Trennweg: Tippe die Verfahren auf der Werkbank in der richtigen Reihenfolge an."}</p></div>`+F(GM.fb)
     +`<div class="acts"><button class="btn" data-a="start" ${GM.plan2.length?"":"disabled"}>Plan ausführen</button><button class="btn sec" data-a="kartei">${ICON.kartei}Stoff-Kartei</button></div>`;
   else if(p==="handeln")h=`<p class="hand-titel">${esc(G[zst().g].n)}</p><p class="hand-text">${aktuellerGriff().text}</p>
@@ -1984,7 +2021,10 @@ function uiStep(){const st=zst(),p=GM.phase,F=(f)=>`<div class="fb ${f?f.art:""}
     <div class="wahl lang">${GM.tr.frage.a.map((a,k)=>`<button class="btn sec${GM.weg.includes(String(k))?" weg":""}" data-a="frage" data-v="${k}" ${GM.weg.includes(String(k))?"disabled":""}>${esc(a[0])}</button>`).join("")}</div>`+F(GM.fb2);
   else if(p==="bereit")h=F(GM.fb)+`<div class="acts"><button class="btn" data-a="start">Weiter mit: ${VERF[GM.plan2[0]].n}</button><button class="btn sec" data-a="aendern">Plan ändern</button></div>`;
   else h=F(GM.fb)+`<div class="acts"><button class="btn" data-a="fertig">Auftrag abschließen</button></div>`;
-  $("#step").innerHTML=h;
+  $("#step").innerHTML=h;fbGezeigt();
+  // neue Rückmeldung ins Bild holen, falls sie unter dem Bildschirmrand liegt
+  const neu=[...document.querySelectorAll("#step .fb.neu")].pop(),r=neu&&neu.getBoundingClientRect();
+  if(r&&(r.bottom>innerHeight||r.top<0))neu.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
   if(p==="planen"){
     const springen=document.createElement("button");springen.className="btn sec klein lab-jump";springen.textContent="Zur Werkbank";
     springen.onclick=()=>$("#tools .tool:enabled")?.focus();

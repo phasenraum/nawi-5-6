@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <!-- §1 Kopf -->
-<!-- Gas-Detektiv: Station Nautilus · Lernspiel NaWi 5/6, TF 5 Wasser und Luft, Baustein 160 · Stand 05.12.2026
+<!-- Gas-Detektiv: Station Nautilus · Lernspiel NaWi 5/6, TF 5 Wasser und Luft, Baustein 160 · Stand 05.12.2026 (klarere Rückmeldungen)
      Zweck: Gase in unbeschrifteten Tanks mit Glimmspan- und Kalkwasserprobe bestimmen, Stickstoff durch Ausschluss,
      Atemluft aus Stickstoff und Sauerstoff mischen; Zusatz: Ein- und Ausatemluft unterscheiden
      Zielgerät: iPad quer und halber Bildschirm quer; läuft auch am Laptop und an der Tafel -->
@@ -18,8 +18,8 @@
   §2 Stil            CSS
     §2.1 Grundlagen    Farben (Tiefsee, Petrol, Overall-Orange, nur hell), Schriften, Knöpfe, Pillen
     §2.2 Titel         Startseite: Titelbild, Stationsplan mit Räumen, Fallkarten
-    §2.3 Labor         Kopfleiste (.hud), Bühne (.stage), Werkzeuge (.tools), Logbuch (.prot)
-    §2.4 Fenster       .ovl, .card, Sprechblasen, Kandidaten, Schema, Quiz, Mischanlage, Ergebnis
+    §2.3 Labor         Kopfleiste (.hud), Bühne (.stage), Werkzeuge (.tools), Logbuch (.prot), Meldung (.meldung)
+    §2.4 Fenster       .ovl, .card, Sprechblasen, Was-tun-Zeile (.tun-zeile), Kandidaten, Schema, Quiz, Mischanlage, Ergebnis
     §2.5 Versuchsstation   Arbeitsfläche, Werkstück und Ziel
   §3 Oberfläche      <template> für Titel (tpl-titel) und Labor (tpl-labor)
   §4 Daten
@@ -28,7 +28,7 @@
     §4.3 Fälle         CREW, FAELLE (Raum, Auftraggeber, Proben, freie Proben, unique = jedes Gas genau einmal)
     §4.4 Grafikmaße    SP (Blender-Grafiken: Größe, Ankerpunkte), BUEHNE, LAGER, RAUM (Lage der Räume im Stationsplan)
   §5 Logik
-    §5.1 Hilfen        $, esc, shuffle, ICON, sterne(), FS (Vollbild), SND (Töne)
+    §5.1 Hilfen        $, esc, shuffle, ICON, sterne(), meldung(), tunZeile(), FS (Vollbild), SND (Töne)
     §5.2 Speicher      KEY, S, save(), frei(), ALLE (?alle)
     §5.3 Spielzustand  GM, startFall(), parSchema(), erg(), moeglich(), punkte(), uiHud()
     §5.4 Zeichnungen   spr(), ank(), ballon(), quelle(), szene() – Tanks, Ballons und Versuchsaufbauten
@@ -165,7 +165,20 @@ html.fs .hud{padding-left:120px}
 .prot .name{font-family:var(--display);font-weight:800;color:var(--ok);font-size:1rem;line-height:1.05}
 .prot .name small{display:block;font-family:var(--body);font-size:.72rem;color:var(--tx2)}
 .hint{margin:4px 2px 0;font-size:.84rem;color:var(--tx2)}
-.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:30;background:var(--deep);color:#fff;padding:10px 18px;border-radius:14px;font-weight:700;font-size:.95rem;max-width:92vw;animation:fade .2s}
+/* Hinweis oder Fehler (unter dem Labortisch, im Logbuch, in der Mischanlage und im Zahlen-Check): Symbol, Kopfzeile, was jetzt zu tun ist */
+.meldung{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:10px;align-items:start;padding:8px 12px;border-radius:12px;text-align:left;
+  background:var(--acc-bg);box-shadow:inset 5px 0 0 var(--acc);color:var(--tx);font-size:.95rem;font-weight:700;line-height:1.3}
+.satz.meldung{margin:8px 0;font-size:1rem}
+.hint.meldung{margin:6px 0 0}
+.meldung .ic{grid-row:1/span 3;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font:900 1rem/1 var(--body)}
+.meldung .kopf{font-weight:800;color:var(--acc-d)}
+.meldung .tun,.meldung .zahl{grid-column:2}
+.meldung .zahl{justify-self:start;margin-top:4px;padding:1px 9px;border-radius:99px;background:#fff;font-size:.78rem;color:var(--err)}
+.meldung.bad{background:var(--err-bg);box-shadow:inset 5px 0 0 var(--err)}.meldung.bad .ic{background:var(--err)}.meldung.bad .kopf{color:var(--err)}
+.meldung.neu.bad{animation:fbWackeln .5s}.meldung.neu:not(.bad){animation:fbPop .35s}
+@keyframes fbWackeln{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@keyframes fbPop{0%{transform:scale(.97);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.meldung.neu{animation:none!important}}
 @media (max-width:900px){.lab{grid-template-columns:1fr;padding:8px;gap:8px}.hud .pill.pkt{display:none}.tool svg{width:30px;height:30px}}
 
 /* §2.4 Fenster */
@@ -187,6 +200,13 @@ html.fs .hud{padding-left:120px}
 .blase .sb b.wer{display:block;font-family:var(--display);color:var(--or-d);font-size:.95rem;line-height:1.1;margin-bottom:2px}
 .blase.ok .sb{background:var(--ok-bg);box-shadow:inset 0 0 0 1.5px #A7E3C8}
 .blase.bad .sb{background:var(--err-bg);box-shadow:inset 0 0 0 1.5px #F4C7C1}
+/* Was-tun-Zeile in Hinweis- und Fehlerfenstern (unter Nuss’ Sprechblase) */
+.tun-zeile{display:flex;gap:10px;align-items:center;margin:2px 0 8px;padding:10px 14px;border-radius:12px;background:var(--or-bg);
+  box-shadow:inset 0 0 0 2px var(--or);font-weight:800;text-align:left;color:var(--tx)}
+.tun-zeile>span:first-child{font-size:1.3rem;color:var(--or-d);line-height:1}
+#mMsg:empty,#qMsg:empty{display:none}
+/* niedrige Bildschirme: kleineres Raster, damit Meldung und Prüfknopf ohne Scrollen ins Fenster passen */
+@media (max-height:820px){.misch .raster{width:min(100%,290px);margin:0 auto}}
 .goal{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:10px 14px;border-radius:16px;background:var(--or-bg);text-align:left}
 .goal .kits{display:flex;gap:4px;flex:none}
 .goal .kits i{width:16px;height:24px;border-radius:5px;background:var(--or)}
@@ -425,7 +445,13 @@ const ICON={
 const sterne=n=>[0,1,2].map(i=>`<span class="s ${i<n?"st-on":"st-off"}">${ICON.star}</span>`).join("");
 function fuelle(v){v.querySelectorAll("[data-icon]").forEach(e=>e.innerHTML=ICON[e.dataset.icon]||"");}
 function vorlage(id){const v=document.createElement("div");v.className="view";v.appendChild($("#"+id).content.cloneNode(true));fuelle(v);return v;}
-function toast(t){const alt=$(".toast");if(alt)alt.remove();const e=document.createElement("div");e.className="toast";e.textContent=t;$(".view").appendChild(e);setTimeout(()=>e.remove(),2800);}
+// Meldung statt Toast: art "bad" rot und wackelnd, sonst Hinweis in Petrol; ziel = Element (Standard: Zeile unter dem Labortisch), basis = seine Grundklasse
+function meldung(art,kopf,tun="",ziel="#satz",basis="satz",zahl=""){const s=typeof ziel==="string"?$(ziel):ziel;if(!s)return;
+  s.className=`${basis} meldung ${art||"info"}`;
+  s.innerHTML=`<span class="ic" aria-hidden="true">${art==="bad"?"✗":"i"}</span><span class="kopf">${esc(kopf)}</span>${tun?`<span class="tun">${esc(tun)}</span>`:""}${zahl?`<span class="zahl">${esc(zahl)}</span>`:""}`;
+  void s.offsetWidth;s.classList.add("neu");}
+// Zeile „Was du jetzt tust“ unter Nuss’ Sprechblase in Hinweis- und Fehlerfenstern
+const tunZeile=t=>`<p class="tun-zeile"><span aria-hidden="true">➜</span><span>${esc(t)}</span></p>`;
 
 // Vollbild für die Spielansicht, im gesperrten Rahmen als Overlay.
 const FS={
@@ -647,7 +673,7 @@ function stationZeigen({quelle:qn,ziel,quellbild,zielbild,auftrag},abschliessen)
     <button type="button" id="werkstueck" aria-pressed="false"><span class="objekt" aria-hidden="true">${quellbild}</span><span class="etikett">${esc(qn)}</span></button>
     <span class="pfeil" aria-hidden="true">→</span>
     <button type="button" id="ziel"><span class="objekt" aria-hidden="true">${zielbild}</span><span class="etikett">${esc(ziel)}</span></button></div>`;
-  satz.textContent=auftrag;
+  satz.className="satz";satz.textContent=auftrag;
   const werk=$("#werkstueck",st),feld=$("#ziel",st),bild=werk.querySelector(".objekt");
   // Eine alte Station kann nach einem Proben- oder Werkzeugwechsel nichts mehr verbuchen.
   const fertig=(tastatur=false)=>{
@@ -659,12 +685,13 @@ function stationZeigen({quelle:qn,ziel,quellbild,zielbild,auftrag},abschliessen)
   function nehmen(aktiv){
     werk.setAttribute("aria-pressed",String(aktiv));
     werk.parentElement.classList.toggle("bereit",aktiv);
-    satz.textContent=aktiv?`${qn} ausgewählt. Tippe jetzt auf „${ziel}“.`:auftrag;
+    if(aktiv)meldung("",`${qn} ausgewählt.`,`Tippe jetzt auf „${ziel}“.`);
+    else{satz.className="satz";satz.textContent=auftrag;}
   }
   const aufnehmen=()=>nehmen(werk.getAttribute("aria-pressed")!=="true");
   const anwenden=tastatur=>{
     if(werk.getAttribute("aria-pressed")==="true")fertig(tastatur);
-    else satz.textContent=`Wähle zuerst „${qn}“. ${auftrag}`;
+    else meldung("",`Wähle zuerst „${qn}“.`,auftrag);
   };
   // Zeiger hier direkt bedienen. Tastatur und Bedienungshilfen lösen einen Klick ohne Zeiger aus.
   werk.onclick=e=>{if(e.detail===0)aufnehmen();};
@@ -729,10 +756,11 @@ function uiStage(){const p=GM.proben[GM.sel],t=GM.last,r=t?p.tests[t]:null,name=
   markiereWerkzeug(GM.station?.id||t);
   if(GM.station){gasStation(p,GM.station);return;}
   $("#stage").innerHTML=szene(p,t,r);
+  $("#satz").className="satz";
   $("#satz").innerHTML=t?TESTS.find(q=>q.id===t).satz[r]
     :p.fertig?`${name} ist bestimmt. Wähle im Logbuch einen anderen ${p.art==="ballon"?"Ballon":"Tank"}.`:`${name} steht im Labor. Mit welcher Probe untersuchst du sein Gas?`;}
 function versuch(id){SND.init();const p=GM.proben[GM.sel];
-  if(p.fertig){SND.nope();toast(`${tankName(p)} ist schon bestimmt. Wähle einen anderen.`);return;}
+  if(p.fertig){SND.nope();meldung("",`${tankName(p)} ist schon bestimmt.`,`Wähle im Logbuch einen anderen ${p.art==="ballon"?"Ballon":"Tank"}.`);return;}
   GM.station={id,schritt:0};GM.last=null;SND.click();uiStage();}
 function gasBeobachten(p,id){
   const r=erg(p.gas,id);if(!p.tests[id]){p.tests[id]=r;GM.tests++;}
@@ -740,12 +768,12 @@ function gasBeobachten(p,id){
   if(id==="kalk")SND.blub();
   if(POS[r])setTimeout(()=>SND.puff(),900);
   uiStage();uiProt();uiHud();
-  if(GM.tests===GM.par+1&&p.tests[id]===r)toast(`Der Spind ist leer – jeder weitere Nachschub kostet ${PUNKTE.extra} Punkte.`);}
+}
 // Falle: an unbekannten Gasen riecht man nicht – und die Luftbestandteile sind geruchlos (Abzug nur beim ersten Mal)
 function riechen(){SND.init();SND.alarm();const neu=GM.riech===0;if(neu){GM.riech=1;uiHud();}
   overlay(`<div class="kicker bad">${neu?`Alarm! · −${PUNKTE.riechen} Punkte`:"Alarm!"}</div><h2>Nicht am Gas riechen</h2>
     ${blase("nuss_alarm","An einem unbekannten Gas riecht man nicht: Zu viel Kohlenstoffdioxid ist gefährlich – früher nahmen Bergleute deshalb Kanarienvögel mit. Außerdem sind alle Bestandteile der Luft farb- und geruchlos. Riechen verrät dir also nichts.","bad","Nuss")}
-    <div class="acts"><button class="btn" data-close>Verstanden</button></div>`,null,"mid");}
+    ${tunZeile("Untersuche das Gas mit Glimmspan oder Kalkwasser.")}<div class="acts"><button class="btn" data-close>Verstanden</button></div>`,null,"mid");}
 function uiProt(){const art=GM.f.art==="ballon"?"Ballon":"Tank";
   const kopf=`<tr><th>${art}</th>${TESTS.map(t=>`<th>${ICON[t.id]}${t.kopf}</th>`).join("")}<th>Gas</th></tr>`;
   $("#prot").innerHTML=kopf+GM.proben.map((p,k)=>`<tr class="${k===GM.sel?"sel":""}${p.fertig?" fertig":""}">
@@ -755,7 +783,11 @@ function uiProt(){const art=GM.f.art==="ballon"?"Ballon":"Tank";
   $("#prot").querySelectorAll("[data-sel]").forEach(b=>b.onclick=()=>waehle(+b.dataset.sel));
   $("#prot").querySelectorAll("[data-best]").forEach(b=>b.onclick=()=>{SND.init();SND.click();bestimmen(+b.dataset.best);});
   const offen=GM.proben.filter(p=>!p.fertig).length,mehr=art==="Tank"?"Tanks":"Ballons";
-  $("#hint").textContent=offen?`Noch ${offen} ${offen===1?art:mehr} zu bestimmen. Im Spind ${GM.par===1?"liegt Material für 1 Probe":`liegt Material für ${GM.par} Proben`}.`+(GM.f.unique?` In jedem ${art} ist ein anderes Gas.`:" Ein Gas kann mehrfach vorkommen."):`Alle ${mehr} sind bestimmt.`;}
+  const h=$("#hint"),noch=`Noch ${offen} ${offen===1?art:mehr} zu bestimmen.`;
+  // Spind leer: Hinweisfeld statt Zeile (früher ein Toast), ploppt einmal beim ersten bezahlten Nachschub
+  if(offen&&GM.tests>GM.par){meldung("",`Der Spind ist leer – jeder Nachschub kostet ${PUNKTE.extra} Punkte.`,`${noch} Überlege vor jeder Probe, ob du sie wirklich brauchst.`,h,"hint");if(GM.spindGezeigt)h.classList.remove("neu");GM.spindGezeigt=true;return;}
+  h.className="hint";
+  h.textContent=offen?`${noch} Im Spind ${GM.par===1?"liegt Material für 1 Probe":`liegt Material für ${GM.par} Proben`}.`+(GM.f.unique?` In jedem ${art} ist ein anderes Gas.`:" Ein Gas kann mehrfach vorkommen."):`Alle ${mehr} sind bestimmt.`;}
 </script>
 <script>
 // §5.8 Bestimmen
@@ -763,7 +795,7 @@ function uiProt(){const art=GM.f.art==="ballon"?"Ballon":"Tank";
 function widerspruch(p,gas){for(const t of TESTS){const r=p.tests[t.id];if(r&&erg(gas,t.id)!==r)return {t,r};}
   if(GM.f.unique){const q=GM.proben.find(o=>o!==p&&o.fertig&&o.gas===gas);if(q)return {belegt:q};}return null;}
 function bestimmen(k){const p=GM.proben[k];if(k!==GM.sel)waehle(k);
-  if(GM.tests===0){SND.nope();overlay(`${blase("nuss_klemmbrett","Erst untersuchen, dann bestimmen! Wähle eine Probe für einen Tank – sonst schreibe ich nur Vermutungen ins Logbuch.",null,"Nuss")}<div class="acts"><button class="btn" data-close>Alles klar</button></div>`,null,"mid");return;}
+  if(GM.tests===0){SND.nope();overlay(`${blase("nuss_klemmbrett","Erst untersuchen, dann bestimmen! Sonst schreibe ich nur Vermutungen ins Logbuch.",null,"Nuss")}${tunZeile(`Wähle eine Probe und untersuche ${tankName(p)}.`)}<div class="acts"><button class="btn" data-close>Alles klar</button></div>`,null,"mid");return;}
   const gemessen=TESTS.filter(t=>p.tests[t.id]).map(t=>`<span>${t.kopf}: ${ERG[p.tests[t.id]]}</span>`).join("");
   overlay(`<div class="kicker">${tankName(p)} bestimmen</div><h2>Welches Gas ist darin?</h2>
     <div class="merk">${gemessen||`<span>Diesen ${p.art==="ballon"?"Ballon":"Tank"} hast du noch nicht untersucht.</span>`}</div>
@@ -783,15 +815,17 @@ function pruefen(k,gas){const p=GM.proben[k],G=GASE[p.gas],name=tankName(p);
     overlay(`<div class="kicker ${sicher?"ok":"bad"}">${sicher?"Richtig bestimmt!":"Richtig geraten"}</div><h2>${esc(name)}: ${G.vermutlich?"vermutlich ":""}${esc(G.name)}</h2>
       ${GM.f.quiz?balken([p.gas]):tabelle([p.gas],p)}
       ${zusatz?`<p style="text-align:center;font-weight:700;color:${sicher?"var(--acc-d)":"var(--err)"}">${esc(zusatz)}</p>`:""}
+      ${!sicher?tunZeile("Mach beim nächsten Tank so viele Proben, bis nur noch ein Gas passt."):""}
       ${blase("nuss_jubel",G.info,"ok","Nuss",true)}
       <div class="acts"><button class="btn" data-close>${weiter}</button></div>`,danach,"mid");return;}
   GM.falsch++;p.weg.push(gas);SND.wrong();uiHud();
   const w=widerspruch(p,gas),N=GASE[gas].name;
   const txt=w&&w.belegt?`${N} steckt schon in ${tankName(w.belegt)}. Jedes Gas ist nur einmal da.`
     :w?`Schau ins Logbuch: Bei der ${w.t.name} steht „${ERG[w.r]}“. Das passt nicht zu ${N}.`
-    :`Das war geraten: Deine Proben passen auch zu einem anderen Gas. Untersuche ${name} genauer.`;
+    :`Das war geraten: Deine Proben passen auch zu einem anderen Gas.`;
+  const tun=w&&w.belegt?`Wähle für ${name} ein anderes Gas.`:w?`Wähle ein Gas, das zu „${ERG[w.r]}“ bei der ${w.t.name} passt.`:`Mach mit ${name} noch eine Probe, bevor du bestimmst.`;
   overlay(`<div class="kicker bad">Falsch bestimmt · −${PUNKTE.falsch} Punkte</div><h2>Das ist nicht ${esc(N)}</h2>
-    ${blase("nuss_denkt",txt,"bad","Nuss")}<div class="acts"><button class="btn" data-close>Weiter untersuchen</button></div>`,null,"mid");}
+    ${blase("nuss_denkt",txt,"bad","Nuss")}${tunZeile(tun)}<div class="acts"><button class="btn" data-close>Weiter untersuchen</button></div>`,null,"mid");}
 </script>
 <script>
 // §5.9 Karten
@@ -823,7 +857,7 @@ function mischen(){const w={n:0,o:0,r:0};let tipp=0;
       <div class="regler">${LUFT.map(g=>`<div><label for="m_${g.id}"><i style="background:${g.farbe}"></i><span>${g.name}</span><span class="wert" id="mw_${g.id}">0 %</span></label>
         <div class="zeile"><button data-m="${g.id}" data-d="-1" aria-label="${g.name} weniger">−</button><input type="range" id="m_${g.id}" min="0" max="100" value="0"><button data-m="${g.id}" data-d="1" aria-label="${g.name} mehr">+</button></div></div>`).join("")}
       <p class="summe" id="mSumme"></p></div></div>
-    <p id="mMsg" style="text-align:center;min-height:1.4em;font-weight:700"></p>
+    <p id="mMsg" role="status"></p>
     <div class="acts"><button class="btn" id="mPruef">Mischung prüfen</button></div>`,null,"wide mid",true);
   const zeig=()=>{const zell=[...$("#mRaster").children];let i=0;
     LUFT.forEach(g=>{for(let k=0;k<w[g.id]&&i<100;k++)zell[i++].style.background=g.farbe;$("#mw_"+g.id).textContent=w[g.id]+" %";$("#m_"+g.id).value=w[g.id];});
@@ -833,22 +867,27 @@ function mischen(){const w={n:0,o:0,r:0};let tipp=0;
   $("#ovl").querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{SND.click();setze(b.dataset.m,w[b.dataset.m]+ +b.dataset.d);});
   LUFT.forEach(g=>$("#m_"+g.id).oninput=e=>setze(g.id,+e.target.value));
   $("#mPruef").onclick=()=>{SND.init();const s=w.n+w.o+w.r,msg=$("#mMsg");
-    if(s!==100){SND.nope();msg.style.color="var(--tx2)";msg.textContent="Fülle zuerst alle 100 Kästchen.";return;}
+    if(s!==100){SND.nope();meldung("",s<100?`Noch ${100-s} Kästchen sind frei.`:`${s-100} Kästchen zu viel.`,"Fülle genau alle 100 Kästchen. Dann prüfe die Mischung.",msg,"");return;}
     if(LUFT.every(g=>w[g.id]===g.soll)){SND.found();const o=$("#ovl");o.remove();
       overlay(`<div class="kicker ok">Mischung stimmt!</div><h2>78 % Stickstoff, 21 % Sauerstoff, 1 % Rest</h2>
         ${blase("nuss_jubel","Genau so ist unsere Luft zusammengesetzt. Luft ist ein Gemisch aus Gasen – zum größten Teil Stickstoff. Die Taucherflaschen sind bereit!","ok","Nuss",true)}
         <div class="acts"><button class="btn" data-close>Auftrag abschließen</button></div>`,abschluss,"mid");return;}
-    GM.mischFehler++;tipp++;SND.wrong();uiHud();msg.style.color="var(--err)";
-    msg.textContent=`Noch nicht (−${PUNKTE.misch} Punkte). `+(tipp>1?"Tipp: Luft besteht zu etwa vier Fünfteln aus Stickstoff und zu etwa einem Fünftel aus Sauerstoff. Rest: 1 %.":w.o>w.n?"Von welchem Gas gibt es in der Luft am meisten?":"Vergleiche mit der Luft, die du einatmest.");};
+    GM.mischFehler++;tipp++;SND.wrong();uiHud();
+    // Fehlerzähler: ab dem zweiten Fehler kommt der Tipp mit den Anteilen
+    meldung("bad",`Die Mischung stimmt noch nicht (−${PUNKTE.misch} Punkte).`,
+      tipp>1?"Tipp: Luft besteht zu etwa vier Fünfteln aus Stickstoff und zu etwa einem Fünftel aus Sauerstoff. Rest: 1 %."
+      :w.o>w.n?"Überlege: Von welchem Gas gibt es in der Luft am meisten? Ändere dann die Regler.":"Vergleiche mit der Luft, die du einatmest, und ändere die Regler.",
+      msg,"",tipp<2?"Fehler 1 von 2 · beim 2. Fehler bekommst du einen Tipp":`Fehler ${tipp}`);};
   zeig();}
 // Zusatzfall: Zahlen-Check, eine Frage nach der anderen; falsche Antwort −PUNKTE.quiz, dann nochmal
 function quiz(n){if(n>=QUIZ.length){filter();return;}const Q=QUIZ[n],richtig=Q.opts[0];
   overlay(`<div class="kicker">Zahlen-Check · Frage ${n+1} von ${QUIZ.length}</div><h2>${esc(Q.q)}</h2>${balken()}
     <div class="kand">${shuffle(Q.opts).map(o=>`<button data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>
-    <p id="qMsg" style="text-align:center;min-height:1.4em"></p>`,null,"wide mid",true);
+    <p id="qMsg" role="status"></p>`,null,"wide mid",true);
   $("#ovl").querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{SND.init();
     if(b.dataset.o===richtig){SND.found();quiz(n+1);return;}
-    GM.quizFehler++;SND.wrong();uiHud();b.classList.add("falsch");$("#qMsg").textContent=`Nicht ganz (−${PUNKTE.quiz} Punkte). Schau dir die Balken an!`;});}
+    GM.quizFehler++;SND.wrong();uiHud();b.classList.add("falsch");
+    meldung("bad",`„${b.dataset.o}“ stimmt nicht (−${PUNKTE.quiz} Punkte).`,"Schau dir die Balken an und wähle eine andere Antwort.","#qMsg","");});}
 // Zusatzfall: Kabinenluft – Filter wechseln
 function filter(){overlay(`<div class="kicker ok">Luft in der Kabine</div><h2>Filter wechseln!</h2>
   ${IMG.r_kabine?`<img class="raumbild" src="${IMG.r_kabine}" alt="Wohnkabine der Station">`:""}
@@ -910,7 +949,7 @@ const VIEWS={
       <img src="${IMG[c.bild]||""}" alt=""><span><span class="nr">${f.quiz?"ZUSATZ · ":""}RAUM ${f.nr} · ${esc(f.raum).toUpperCase()}</span><h3>${esc(f.name)}</h3>
       <small>${ok?esc(f.kurz)+(b?` · Rekord ${b.p}`:""):`Erst Raum ${i} schaffen`}</small></span>${b?`<span class="stars">${sterne(b.st)}</span>`:"<span></span>"}</button>`;}).join("");
   app().appendChild(v);bindSnd(v);FS.bind(v);
-  v.querySelectorAll("[data-i]").forEach(c=>c.onclick=()=>{const i=+c.dataset.i;SND.init();if(!frei(i)){SND.nope();toast(`Raum ${i+1} öffnet sich, wenn Raum ${i} geschafft ist.`);return;}SND.click();go("labor",i);});
+  v.querySelectorAll("[data-i]").forEach(c=>c.onclick=()=>{const i=+c.dataset.i;SND.init();if(!frei(i)){SND.nope();overlay(`<div class="kicker">Raum ${i+1}</div><h2>Noch verschlossen</h2>${tunZeile(`Schaffe zuerst Raum ${i}. Dann öffnet sich Raum ${i+1}.`)}<div class="acts"><button class="btn" data-close>Verstanden</button></div>`,null,"mid");return;}SND.click();go("labor",i);});
   $("#anl",v).onclick=()=>{SND.init();SND.click();anleitung(null);};
   $("#tNeu",v).onclick=neueKlasse;},
  labor(i){i=+i||0;if(!frei(i))i=0;startFall(i);const f=GM.f,v=vorlage("tpl-labor"),c=CREW[f.crew];

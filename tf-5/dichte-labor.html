@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <!-- §1 Kopf -->
-<!-- Dichte-Labor · Simulation NaWi 5/6, TF 5 Wasser und Luft, Baustein 110 · Stand 29.11.2026
+<!-- Dichte-Labor · Simulation NaWi 5/6, TF 5 Wasser und Luft, Baustein 110 · Stand 05.12.2026 (Taschenrechner)
      Zweck: Dichte messen und deuten – tippen, wiegen, Volumen bestimmen, rechnen, Stoff zuordnen,
      im Wasserbecken prüfen
      Zielgerät: iPad quer und halber Bildschirm quer; läuft auch am Laptop und an der Tafel -->
@@ -19,7 +19,7 @@
     §2.1 Grundlagen    Farben (Quest-Look, Chemie-Indigo, nur hell), Schriften, Knöpfe, Pillen
     §2.2 Titel         Startseite: Kopf, Fortschritt, Auftragskarten
     §2.3 Labor         Kopfleiste (.hud), Schritte (.chips), Bühne (.stage), Protokoll (.prot)
-    §2.4 Schritte      Schrittfeld (.step), Rückmeldung (.fb), Zifferntasten (.pad), Bruch (.frac)
+    §2.4 Schritte      Schrittfeld (.step), Rückmeldung (.fb mit .ic/.kopf/.tun/.zahl), Zifferntasten (.pad), Taschenrechner (.pad.tr, .lcd), Bruch (.frac)
     §2.5 Fenster       .ovl, .card, Nuss-Sprechblase, Ergebnis
     §2.6 Versuchsaufbau   Laborbühne und Greifflächen
     §2.7 Messkarten und Dichtetafel   Greifbare Messwerte, Bruch und Tabellenzeilen
@@ -29,13 +29,14 @@
     §4.2 Aufträge      FAELLE (Gegenstände: Stoff, Form, Volumen, Methode), SCHRITTE
   §5 Logik
     §5.1 Hilfen        $, esc, shuffle, zahl(), ICON, sterne(), FS (Vollbild), SND (Töne)
-    §5.2 Speicher      KEY, S, save(), frei(), ALLE (?alle)
-    §5.3 Spielzustand  GM, startFall(), cur(), zust(), punkte(), uiHud()
+    §5.2 Speicher      KEY, S, save(), frei(), ALLE (?alle), MIT_TR (Taschenrechner, aus mit ?ohnerechner)
+    §5.3 Spielzustand  GM, startFall(), cur(), zust(), punkte(), uiHud(), fb()/fbHtml()/fbGezeigt() (Rückmeldefeld)
     §5.4 Zeichnungen   Gegenstände, Skalen und Geräte
       §5.4.1 Laborbühne   laborBau(), szene(), Wasserstand aktualisieren
-    §5.5 Anzeige       uiStage(), uiProt(), uiChips(), uiStep(), padHtml()
+    §5.5 Anzeige       uiStage(), uiProt(), uiChips(), uiStep(), padHtml(), trHtml(), trAnzeige()
     §5.5.1 Auswertung am Labortisch   formelplatz(), dichteTafel(), Messkarten zuordnen
-    §5.6 Aktionen      AKT (tipp, wiegen, tauchen, k, stoff, vorh, weiter), pruefVol(), pruefDichte()
+    §5.6 Aktionen      AKT (tipp, wiegen, tauchen, k, tr, stoff, vorh, weiter), pruefVol(), aktion()
+      §5.6.1 Taschenrechner und Dichte prüfen   trRechne(), trTaste(), pruefDichte()
     §5.7 Karten        nussBlase(), anleitung(), abbruch(), abschluss(), overlay()
     §5.8 Ansichten     go()/goReplace()/show(), VIEWS.titel, VIEWS.labor
     §5.8.1 Bühnenbedienung   bindLaborBuehne(), Ziehen und Antippen
@@ -164,10 +165,21 @@ html.fs .hud{padding-left:120px}
 .wasserwahl svg{width:25px;height:25px}
 .wahl .auswahlstueck{gap:6px}
 .auswahlstueck svg{width:34px;height:30px}
-.fb{min-height:3.9em;margin:8px 0 0;padding:8px 12px;border-radius:12px;font-size:.92rem;font-weight:700;background:#F1F5F9;color:var(--tx2)}
-.fb.ok{background:var(--ok-bg);color:var(--ok)}
-.fb.bad{background:var(--err-bg);color:var(--err)}
-.fb:empty{background:none}
+/* Rückmeldung: Symbol, Kopfzeile (was passiert ist), darunter was jetzt zu tun ist; neue Meldungen wackeln bzw. ploppen kurz */
+.fb{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:10px;align-items:start;min-height:3.9em;margin:10px 0 0;padding:9px 12px;
+  border-radius:14px;font-size:1rem;font-weight:700;line-height:1.3;background:var(--acc-bg);color:var(--tx);box-shadow:inset 5px 0 0 var(--acc)}
+.fb:empty{background:none;box-shadow:none}
+.fb .ic{grid-row:1/span 3;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;
+  font:900 1.05rem/1 var(--body)}
+.fb .kopf{font-weight:800;color:var(--acc-d)}
+.fb .tun{grid-column:2}
+.fb .zahl{grid-column:2;justify-self:start;margin-top:4px;padding:1px 9px;border-radius:99px;background:#fff;font-size:.78rem;color:var(--err)}
+.fb.ok{background:var(--ok-bg);box-shadow:inset 5px 0 0 var(--ok)}.fb.ok .ic{background:var(--ok)}.fb.ok .kopf{color:var(--ok)}
+.fb.bad{background:var(--err-bg);box-shadow:inset 5px 0 0 var(--err)}.fb.bad .ic{background:var(--err)}.fb.bad .kopf{color:var(--err)}
+.fb.neu.bad{animation:fbWackeln .5s}.fb.neu:not(.bad){animation:fbPop .35s}
+@keyframes fbWackeln{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@keyframes fbPop{0%{transform:scale(.96);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.fb.neu{animation:none!important}}
 .rech{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;font-size:1.05rem;margin:0 0 4px}
 .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.25;margin:0 .1em}
 .frac>span{display:block;padding:0 .3em}
@@ -180,7 +192,16 @@ html.fs .hud{padding-left:120px}
   box-shadow:inset 0 0 0 1.5px var(--acc-line),0 3px 0 var(--acc-line)}
 .pad button:active{transform:translateY(2px);box-shadow:inset 0 0 0 1.5px var(--acc-line),0 1px 0 var(--acc-line)}
 .pad .okb{grid-column:1/-1;background:var(--acc);color:#fff;box-shadow:0 3px 0 #2A237F}
-@media (max-width:560px){.step{grid-template-columns:1fr}.pad{grid-template-columns:repeat(6,1fr)}}
+/* Taschenrechner im Schritt „Rechnen“ (abschaltbar mit ?ohnerechner) */
+.pad.tr{grid-template-columns:repeat(4,52px)}
+.pad.tr .op{background:var(--acc-bg)}
+.pad.tr .okb{grid-column:span 2}
+.lcd{grid-column:1/-1;min-height:58px;padding:4px 10px;border-radius:12px;background:#E8EDE4;box-shadow:inset 0 0 0 2px #B9C4B0;
+  font-family:var(--display);font-weight:800;text-align:right;line-height:1.15;color:#22301F;overflow:hidden}
+.lcd small{display:block;min-height:1.2em;font-size:.85rem;color:#5C6B5A;white-space:nowrap}
+.lcd b{display:block;font-size:1.4rem;white-space:nowrap}
+.lcd .stumm{color:#A3AE9C}
+@media (max-width:560px){.step{grid-template-columns:1fr}.pad{grid-template-columns:repeat(6,1fr)}.pad.tr{grid-template-columns:repeat(4,1fr)}}
 
 /* §2.5 Fenster */
 .ovl{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:14px;background:rgba(20,33,58,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:fade .25s}
@@ -305,7 +326,7 @@ html.fs .hud{padding-left:120px}
     </div>
   </header>
   <main class="cases" id="cases"></main>
-  <footer class="foot"><span>Stand 29.11.2026</span><button id="tNeu" type="button">Neue Klasse starten</button></footer>
+  <footer class="foot"><span>Stand 05.12.2026</span><button id="tNeu" type="button">Neue Klasse starten</button></footer>
 </template>
 
 <template id="tpl-labor">
@@ -337,7 +358,7 @@ html.fs .hud{padding-left:120px}
       </details>
     </section>
   </main>
-  <footer class="labor-stand">Stand 29.11.2026</footer>
+  <footer class="labor-stand">Stand 05.12.2026</footer>
 </template>
 
 <script>
@@ -465,6 +486,7 @@ let S={best:{},sound:true};
 try{const d=JSON.parse(localStorage.getItem(KEY)||"null");if(d)S=Object.assign(S,d);}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 const ALLE=/[?&]alle\b/.test(location.search)||location.hash==="#alle";
+const MIT_TR=!/[?&]ohnerechner\b/.test(location.search);  // Dezimalzahlen teilen kommt in Mathe erst in Jg. 6, Kapitel 7
 const frei=i=>ALLE||i===0||!!S.best[FAELLE[i-1].id];
 
 // §5.3 Spielzustand
@@ -490,7 +512,7 @@ function startFall(i){const f=FAELLE[i];
       name:F.fest?F.n:`${F.g==="m"?c.m:c.w} ${F.n}`,a:z.start?z.start[Math.floor(Math.random()*z.start.length)]:0,
        step:k===0||f.alleTipps?0:1,sub:0,tipp:"",weg:[],fe:0,methodeGewaehlt:!f.methodenwahl,
        formel:{masse:false,volumen:false},gegriffen:""};});
-  GM={i,f,objs,sel:0,ein:"",fb:null,fe:{vol:0,dichte:0,stoff:0,vorh:0},zug:false,done:false};}
+  GM={i,f,objs,sel:0,ein:"",tr:trNeu(),fb:null,fe:{vol:0,dichte:0,stoff:0,vorh:0},zug:false,done:false};}
 const cur=()=>GM.objs[GM.sel];
 const zust=o=>{const d=STOFFE[o.stoff].d;return gleich(d,WASSER)?"schwebt":d>WASSER?"sinkt":"schwimmt";};
 function punkte(){const ab={};let sum=0;for(const k in GM.fe){ab[k]=GM.fe[k]*PUNKTE[k];sum+=ab[k];}
@@ -499,7 +521,15 @@ function punkte(){const ab={};let sum=0;for(const k in GM.fe){ab[k]=GM.fe[k]*PUN
 function uiHud(){const {p}=punkte(),n=GM.objs.filter(o=>o.step===6).length;
   $("#hObj").innerHTML=`${ICON.zyl} ${n} von ${GM.objs.length} fertig`;
   $("#hPkt").innerHTML=`${ICON.star} ${p}`;}
-function fb(art,text){GM.fb={art,text};}
+// Rückmeldung: art "ok" (grün), "bad" (rot) oder "" (Hinweis, indigo); kopf = was passiert ist, tun = was jetzt zu tun ist
+let FB_ID=0,FB_GEZEIGT=0;
+function fb(art,kopf,tun="",zahl=""){GM.fb={art,kopf,tun,zahl,id:++FB_ID};}
+function fbHtml(){const f=GM.fb;if(!f)return `<p class="fb" role="status"></p>`;
+  return `<p class="fb ${f.art||"info"}${f.id!==FB_GEZEIGT?" neu":""}" role="status"><span class="ic" aria-hidden="true">${f.art==="ok"?"✓":f.art==="bad"?"✗":"i"}</span>`
+    +`<span class="kopf">${f.kopf}</span>${f.tun?`<span class="tun">${f.tun}</span>`:""}${f.zahl?`<span class="zahl">${f.zahl}</span>`:""}</p>`;}
+function fbGezeigt(){const f=GM.fb,el=$("#step .fb");if(!f||!el||f.id===FB_GEZEIGT)return;FB_GEZEIGT=f.id;
+  const r=el.getBoundingClientRect();   // auf kleinen Bildschirmen liegt das Feld unter der Bühne: dann ins Bild holen
+  if(r.bottom>innerHeight||r.top<0)el.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});}
 
 // §5.4 Zeichnungen
 // Gegenstand, Mittelpunkt (cx,cy), Maßstab s; etwa 60 × 60 groß
@@ -703,6 +733,21 @@ function weiterText(o){
   return o.meth==="verd"?"Weiter zum Messzylinder":"Weiter zum Überlaufgefäß";
 }
 const padHtml=()=>`<div class="pad">${[7,8,9,4,5,6,1,2,3,0,",","⌫"].map(k=>`<button data-a="k" data-v="${k}">${k}</button>`).join("")}<button class="okb" data-a="k" data-v="ok">Prüfen</button></div>`;
+// Taschenrechner: Die Kinder tippen „Masse : Volumen =“ selbst; das Ergebnis erscheint in der Formel.
+const TR_OPS=[":","·","−","+"];
+const TR_NAMEN={":":"geteilt durch","·":"mal","−":"minus","+":"plus","=":"ist gleich",",":"Komma","⌫":"letzte Eingabe löschen","C":"alles löschen"};
+const trNeu=()=>({a:"",op:"",b:"",erg:null,zeile:"",rech:null});
+const trZahl=x=>{if(!isFinite(x))return "Fehler";let s=String(Number(x.toPrecision(8)));
+  if(/e/.test(s))s=x.toFixed(8).replace(/\.?0+$/,"");return s.replace(".",",").replace("-","−");};
+const trHtml=()=>`<div class="pad tr" role="group" aria-label="Taschenrechner"><div class="lcd" id="lcd" role="status" aria-live="polite"></div>${
+  ["7","8","9",":","4","5","6","·","1","2","3","−","0",",","⌫","+","C","="].map(k=>
+    `<button data-a="tr" data-v="${k}"${TR_OPS.includes(k)||k==="="||k==="C"?' class="op"':""}${TR_NAMEN[k]?` aria-label="${TR_NAMEN[k]}"`:""}>${k}</button>`).join("")
+  }<button class="okb" data-a="tr" data-v="ok">Prüfen</button></div>`;
+function trAnzeige(){const t=GM.tr,lcd=$("#lcd"),ein=$("#ein");
+  const eingabe=t.a+(t.op?` ${t.op} `:"")+t.b;
+  if(lcd)lcd.innerHTML=t.erg!==null?`<small>${esc(t.zeile?t.zeile+" =":"")}</small><b>${esc(trZahl(t.erg))}</b>`
+    :`<small>${esc(t.alt||"")}</small><b${eingabe?"":' class="stumm"'}>${esc(eingabe||"0")}</b>`;
+  if(ein)ein.textContent=t.erg!==null&&isFinite(t.erg)?trZahl(t.erg):"";}
 const bruch=(a,b)=>`<span class="frac"><span class="fnum">${a}</span><span>${b}</span></span>`;
 function uiStep(){const o=cur(),st=STOFFE[o.stoff];let h="",pad=false;
   if(o.step===0)h=`<p>Was vermutest du? Der Gegenstand <b>${o.bu}</b> (${esc(o.name)}) …</p><div class="wahl">${TIPPS.map(t=>wasserwahl("tipp",t)).join("")}</div>`;
@@ -717,7 +762,8 @@ function uiStep(){const o=cur(),st=STOFFE[o.stoff];let h="",pad=false;
     +`<div class="rech"><span class="nw">Volumen =</span><span class="ein" id="ein">${esc(GM.ein)}</span><span class="nw">cm³</span></div>`;}
   else if(o.step===3){
     pad=o.formel.masse&&o.formel.volumen;
-    h=pad?`<p>Teile die Masse durch das Volumen. Welche Dichte hat dein Gegenstand?</p>
+    h=pad?(MIT_TR?`<p>Teile die Masse durch das Volumen. Tippe die Rechnung in den Taschenrechner und drücke <b>=</b>.</p>`
+      :`<p>Teile die Masse durch das Volumen. Welche Dichte hat dein Gegenstand?</p>`)+`
       <div class="rech"><span>Dichte =</span><span class="ein" id="ein" tabindex="0" role="textbox" aria-label="Berechnete Dichte">${esc(GM.ein)}</span>${bruch("g","cm³")}</div>`
       :`<p>Zieh beide Messkarten in die Formel. Du kannst auch zuerst eine Karte und dann ihr Feld antippen.</p>`;
   }
@@ -732,8 +778,10 @@ function uiStep(){const o=cur(),st=STOFFE[o.stoff];let h="",pad=false;
       :offen.length?knopf("naechster","Nächster Gegenstand"):knopf("ende","Auftrag abschließen");
     h=`<p>${wahl?"Welchen Gegenstand möchtest du als Nächstes untersuchen?":`Gegenstand <b>${o.bu}</b> ist fertig untersucht.`}</p><div class="wahl">${weiter}</div>`;
   }
-  const f=GM.fb;
-  $("#step").innerHTML=`<div class="frage">${h}<p class="fb ${f?f.art:""}" role="status">${f?f.text:""}</p></div>${pad?padHtml():""}`;}
+  const tr=pad&&o.step===3&&MIT_TR;
+  $("#step").innerHTML=`<div class="frage">${h}${fbHtml()}</div>${tr?trHtml():pad?padHtml():""}`;
+  if(tr)trAnzeige();
+  fbGezeigt();}
 function ui(){uiStage();uiProt();uiChips();uiStep();uiHud();}
 
 // §5.5.1 Auswertung am Labortisch
@@ -764,9 +812,9 @@ function dichteTafel(o){
 }
 
 // §5.6 Aktionen
-function naechsterSchritt(o){o.step++;o.sub=0;o.weg=[];o.fe=0;o.gegriffen="";GM.ein="";}
+function naechsterSchritt(o){o.step++;o.sub=0;o.weg=[];o.fe=0;o.gegriffen="";GM.ein="";GM.tr=trNeu();}
 const AKT={
-  tipp(v){const o=cur();o.tipp=v;naechsterSchritt(o);fb("","Dein Tipp steht im Protokoll. Am Ende prüfst du ihn im Wasserbecken.");SND.click();},
+  tipp(v){const o=cur();o.tipp=v;naechsterSchritt(o);fb("","Dein Tipp steht im Protokoll.","Am Ende prüfst du ihn im Wasserbecken.");SND.click();},
   wiegen(){const o=cur();if(o.step!==1||o.sub)return false;
     o.sub=1;GM.fb=null;SND.test();},
   weiter(){
@@ -774,95 +822,136 @@ const AKT={
     naechsterSchritt(o);GM.fb=null;SND.click();
     if(volumenUebernehmen(o)){
       naechsterSchritt(o);
-      fb("ok",`Alle drei Würfel sind gleich groß. Du übernimmst die ${o.V} cm³ aus der Messung von Würfel A.`);
+      fb("ok",`Volumen übernommen: ${o.V} cm³.`,"Alle drei Würfel sind gleich groß. Berechne jetzt die Dichte.");
     }
   },
   methode(v){
     const o=cur();if(o.step!==2||!wartetMethode(o))return false;
     if(v===o.meth){o.methodeGewaehlt=true;GM.fb=null;SND.test();return;}
     SND.wrong();
-    fb("bad",o.meth==="verd"?"Das Stück passt in den Messzylinder. Du kannst die Verdrängung direkt ablesen."
-      :"Das Stück ist zu groß für die Öffnung. Fange das überlaufende Wasser im Messzylinder auf.");
+    fb("bad","Falscher Messaufbau.",o.meth==="verd"?"Das Stück passt in den Messzylinder. Wähle „Direkt im Messzylinder“."
+      :"Das Stück ist zu groß für den Messzylinder. Wähle „Mit dem Überlaufgefäß“.");
   },
   tauchen(){const o=cur();if(o.step!==2||o.sub||wartetMethode(o))return false;
     o.sub=1;SND.plumps();
-    fb("",o.meth==="verd"?"Lies beide Füllstände ab: vorher und nachher.":`Lies den Füllstand im Messzylinder ab. Von Strich zu Strich sind es ${o.z.tick} ml.`);},
+    fb("","Der Gegenstand ist ganz unter Wasser.",o.meth==="verd"?"Lies beide Füllstände ab: vorher und nachher."
+      :`Lies im Messzylinder ab, wie viel Wasser übergelaufen ist. Ein Strich sind ${o.z.tick} ml.`);},
   formel(ziel){const o=cur(),art=o.gegriffen;
     if(o.step!==3||!Object.hasOwn(MESSGROESSEN,ziel)||o.formel[ziel])return false;
-    if(!art){fb("","Wähle zuerst die Messkarte, die du einsetzen möchtest.");return;}
-    if(art!==ziel){fb("bad",art==="masse"?"Die Masse in Gramm gehört über den Bruchstrich."
-      :"Das Volumen in Kubikzentimetern gehört unter den Bruchstrich.");SND.nope();return;}
+    if(!art){fb("","Wähle zuerst eine Messkarte.","Tippe die Masse oder das Volumen an.");return;}
+    if(art!==ziel){fb("bad","Falscher Platz im Bruch.",art==="masse"?"Die Masse gehört über den Bruchstrich."
+      :"Das Volumen gehört unter den Bruchstrich.");SND.nope();return;}
     o.formel[ziel]=true;o.gegriffen="";SND.click();
-    fb("ok",o.formel.masse&&o.formel.volumen?"Beide Werte stehen richtig. Jetzt kannst du die Dichte berechnen."
-      :`${MESSGROESSEN[art]} richtig eingesetzt. Setze noch den zweiten Messwert ein.`);},
+    if(o.formel.masse&&o.formel.volumen)fb("ok","Beide Werte stehen richtig.",MIT_TR?"Rechne jetzt mit dem Taschenrechner.":"Berechne jetzt die Dichte.");
+    else fb("ok",`${MESSGROESSEN[art]} richtig eingesetzt.`,"Setze noch den zweiten Messwert ein.");},
   k(v){const o=cur();
-    if(!(o.step===2&&o.sub)&&!(o.step===3&&o.formel.masse&&o.formel.volumen))return false;
+    if(!(o.step===2&&o.sub)&&!(o.step===3&&!MIT_TR&&o.formel.masse&&o.formel.volumen))return false;
     if(v==="ok")return o.step===2?pruefVol():pruefDichte();
     if(v==="⌫")GM.ein=GM.ein.slice(0,-1);
     else if(v===","){if(!GM.ein.includes(","))GM.ein=(GM.ein||"0")+",";}
     else if(GM.ein.replace(",","").length<5)GM.ein+=v;
     SND.click();$("#ein").textContent=GM.ein;return false;},
+  tr(v){const o=cur();
+    if(!(MIT_TR&&o.step===3&&o.formel.masse&&o.formel.volumen))return false;
+    if(v==="ok")return pruefDichte();
+    if(trTaste(v)===false){SND.nope();return false;}
+    SND.click();trAnzeige();return false;},
   stoff(id){const o=cur(),s=STOFFE[id];
     if(o.step!==4||!s||o.weg.includes(id))return false;
-    if(o.gegriffen!=="objekt"){fb("","Wähle zuerst deinen Gegenstand aus.");return;}
-    if(id===o.stoff){naechsterSchritt(o);fb("ok",`Richtig! Der Gegenstand ist aus ${s.name}.`);SND.found();return;}
+    if(o.gegriffen!=="objekt"){fb("","Wähle zuerst deinen Gegenstand.","Tippe den Gegenstand an und dann die passende Zeile.");return;}
+    if(id===o.stoff){naechsterSchritt(o);fb("ok",`Richtig! Der Gegenstand ist aus ${s.name}.`,"Sage jetzt voraus, was er im Wasser macht.");SND.found();return;}
     o.weg.push(id);GM.fe.stoff++;SND.wrong();
-    fb("bad",`${s.name} hat die Dichte ${s.txt} g/cm³. Du hast ${STOFFE[o.stoff].txt} g/cm³ berechnet. Suche in der Tabelle genau diesen Wert.`);},
+    fb("bad",`Falsche Zeile: ${s.name} hat ${s.txt} g/cm³.`,`Suche die Zeile mit deinem Wert: ${STOFFE[o.stoff].txt} g/cm³.`);},
   vorh(v){const o=cur();if(o.step!==5||o.sub)return false;
-    if(v===zust(o)){o.sub=1;SND.found();fb("ok","Richtig vorhergesagt. Prüfe es jetzt im Wasserbecken.");return;}
+    if(v===zust(o)){o.sub=1;SND.found();fb("ok","Richtig vorhergesagt.","Setze den Gegenstand jetzt ins Wasserbecken.");return;}
     GM.fe.vorh++;o.fe++;o.weg.push(v);SND.wrong();
-    if(o.fe>=2){o.sub=2;fb("bad","Probiere es im Becken aus. Danach erfährst du, warum.");return;}
-    fb("bad",v==="sinkt"?"Ein Gegenstand sinkt nur, wenn seine Dichte größer ist als die von Wasser (1,0 g/cm³). Vergleiche noch einmal."
-      :v==="schwimmt"?"Ein Gegenstand schwimmt nur, wenn seine Dichte kleiner ist als die von Wasser (1,0 g/cm³). Vergleiche noch einmal."
-      :"Ein Gegenstand schwebt nur, wenn seine Dichte genauso groß ist wie die von Wasser (1,0 g/cm³). Vergleiche noch einmal.");},
+    if(o.fe>=2){o.sub=2;fb("bad",`„${v}“ stimmt auch nicht.`,"Setze den Gegenstand ins Wasserbecken und beobachte.");return;}
+    fb("bad",`„${v}“ stimmt nicht.`,(v==="sinkt"?"Sinken heißt: Die Dichte ist größer als 1,0 g/cm³."
+      :v==="schwimmt"?"Schwimmen heißt: Die Dichte ist kleiner als 1,0 g/cm³."
+      :"Schweben heißt: Die Dichte ist genauso groß wie 1,0 g/cm³.")+` Vergleiche ${STOFFE[o.stoff].txt} g/cm³ mit 1,0 g/cm³.`);},
   becken(){const o=cur();if(o.step!==5||!o.sub)return false;
     const z=zust(o),d=STOFFE[o.stoff].txt,
       grund=z==="sinkt"?`${d} g/cm³ ist größer als 1,0 g/cm³`:z==="schwimmt"?`${d} g/cm³ ist kleiner als 1,0 g/cm³`:"die Dichte ist genauso groß wie die von Wasser";
-    const tipp=!o.tipp?"":o.tipp===z?" Dein erster Tipp war richtig.":` Dein erster Tipp war „${o.tipp}“. Jetzt kannst du es begründen.`;
-    const art=o.sub===1?"ok":"bad";
+    const tipp=!o.tipp?"":o.tipp===z?" Dein erster Tipp war richtig.":` Dein erster Tipp war „${o.tipp}“.`;
+    const art=o.sub===1?"ok":"";
     o.step=6;o.sub=0;SND.plumps();
-    fb(art,`Der Gegenstand ${z}, denn ${grund}.${tipp}`);
+    fb(art,`Der Gegenstand ${z}.`,`Denn ${grund}.${tipp}`);
   },
   naechster(v){
     if(cur().step!==6)return false;
     const i=GM.objs.findIndex(o=>o.step<6&&(!v||o.bu===v));
     if(i<0)return false;
-    GM.sel=i;GM.fb=null;GM.ein="";SND.click();
+    GM.sel=i;GM.fb=null;GM.ein="";GM.tr=trNeu();SND.click();
   },
   ende(){abschluss();return false;},
 };
+// text: [Kopfzeile, Was tun]; nach dem dritten Fehler erscheint die Lösung (neutral, nicht rot)
 function falsch(o,art,text,loesung){GM.fe[art]++;o.fe++;GM.ein="";SND.wrong();
-  if(o.fe>=3){naechsterSchritt(o);fb("bad",loesung);}else fb("bad",text);}
+  if(o.fe>=3){naechsterSchritt(o);fb("","Hier ist die Lösung:",loesung);}
+  else fb("bad",text[0],text[1],`Fehler ${o.fe} von 3 · beim 3. Fehler siehst du die Lösung`);}
 function pruefVol(){const o=cur(),x=lies(GM.ein);if(isNaN(x)){SND.nope();return false;}
-  if(gleich(x,o.V)){naechsterSchritt(o);fb("ok",`Richtig! Volumen: ${o.V} cm³, denn 1 ml Wasser nimmt 1 cm³ Platz ein.`);SND.found();return;}
-  const b=o.a+o.V,lsg=o.meth==="verd"?`Lösung: nachher ${b} ml, vorher ${o.a} ml. ${b} ml − ${o.a} ml = ${o.V} ml. Das Volumen ist ${o.V} cm³.`
-    :`Lösung: Im Messzylinder stehen ${o.V} ml. Das Volumen ist ${o.V} cm³.`;
+  if(gleich(x,o.V)){naechsterSchritt(o);fb("ok",`Richtig! Das Volumen ist ${o.V} cm³.`,"Denn 1 ml Wasser nimmt 1 cm³ Platz ein.");SND.found();return;}
+  const b=o.a+o.V,lsg=o.meth==="verd"?`${b} ml − ${o.a} ml = ${o.V} ml. Das Volumen ist ${o.V} cm³.`
+    :`Im Messzylinder stehen ${o.V} ml. Das Volumen ist ${o.V} cm³.`;
   let t;
-  if(o.meth==="ueber")t=o.fe?`Von Zahl zu Zahl sind es ${o.z.lab} ml, von Strich zu Strich ${o.z.tick} ml. Zähle die Striche bis zum Wasserspiegel.`
-    :`Das stimmt noch nicht. Lies am Wasserspiegel im Messzylinder ab. Von Strich zu Strich sind es ${o.z.tick} ml.`;
-  else if(gleich(x,b))t=`${b} ml ist der Füllstand nachher. Gesucht ist, um wie viel das Wasser gestiegen ist: nachher minus vorher.`;
-  else if(gleich(x,o.a))t=`${o.a} ml ist der Füllstand vorher. Gesucht ist, um wie viel das Wasser gestiegen ist: nachher minus vorher.`;
-  else if(gleich(x,o.a+b))t="Nicht zusammenzählen! Das Volumen ist der Unterschied: Füllstand nachher minus Füllstand vorher.";
-  else t=o.fe?`Vorher stehen ${o.a} ml im Messzylinder. Lies jetzt den Füllstand nachher ab und ziehe ${o.a} ml ab.`
-    :`Das stimmt noch nicht. Von Strich zu Strich sind es ${o.z.tick} ml. Rechne: Füllstand nachher minus Füllstand vorher.`;
+  if(o.meth==="ueber")t=["Falsch abgelesen.",o.fe?`Von Zahl zu Zahl sind es ${o.z.lab} ml, ein Strich ${o.z.tick} ml. Zähle die Striche bis zum Wasserspiegel.`
+    :`Lies am Wasserspiegel im Messzylinder ab. Ein Strich sind ${o.z.tick} ml.`];
+  else if(gleich(x,b))t=["Das ist der Füllstand nachher.","Rechne: nachher − vorher."];
+  else if(gleich(x,o.a))t=["Das ist der Füllstand vorher.","Rechne: nachher − vorher."];
+  else if(gleich(x,o.a+b))t=["Nicht zusammenzählen!","Rechne: nachher − vorher."];
+  else t=["Falsch abgelesen.",o.fe?`Vorher stehen ${o.a} ml. Lies den Füllstand nachher ab und ziehe ${o.a} ml ab.`
+    :`Ein Strich sind ${o.z.tick} ml. Rechne: nachher − vorher.`];
   falsch(o,"vol",t,lsg);}
-function pruefDichte(){const o=cur(),x=lies(GM.ein),d=STOFFE[o.stoff].d,dt=STOFFE[o.stoff].txt;if(isNaN(x)){SND.nope();return false;}
-  if(gleich(x,d)){naechsterSchritt(o);fb("ok",`Richtig! ${zahl(o.m)} g : ${o.V} cm³ = ${dt} g/cm³. 1 cm³ dieses Stoffs wiegt also ${dt} g.`);SND.found();return;}
-  const hilfe=RECHENHILFE[o.V]||"";let t;
-  if(gleich(x,o.V/o.m))t="Du hast Volumen durch Masse geteilt. Es ist umgekehrt: Masse geteilt durch Volumen.";
-  else if(gleich(x,o.m*o.V))t="Du hast malgenommen. Für die Dichte teilst du die Masse durch das Volumen.";
-  else if(gleich(x,o.m-o.V)||gleich(x,o.m+o.V))t="Hier wird nicht plus oder minus gerechnet. Teile die Masse durch das Volumen.";
-  else if(gleich(x,d*10)||gleich(x,d/10)||gleich(x,d*100)||gleich(x,d/100))t=`Die Ziffern stimmen, aber das Komma steht falsch. ${hilfe}`;
-  else if(gleich(x,o.m))t=`${zahl(o.m)} g ist die Masse. Teile sie noch durch das Volumen ${o.V} cm³. ${hilfe}`;
-  else t=`Das stimmt noch nicht. Rechne ${zahl(o.m)} : ${o.V}. ${hilfe}`;
-  falsch(o,"dichte",t,`Lösung: ${zahl(o.m)} g : ${o.V} cm³ = ${dt} g/cm³. ${hilfe}`);}
 function aktion(a,v){if(!GM||GM.done||!AKT[a])return;SND.init();GM.zug=true;if(AKT[a](v)!==false)ui();}
+
+// §5.6.1 Taschenrechner und Dichte prüfen
+// Taschenrechner-Tasten: eine Rechnung mit zwei Zahlen; nach „=“ beginnt eine neue Zahl oder es geht mit dem Ergebnis weiter.
+function trRechne(){const t=GM.tr;
+  if(!t.op){if(t.a===""){return t.erg!==null;}const x=lies(t.a);if(isNaN(x))return false;
+    Object.assign(t,{erg:x,zeile:"",rech:null,a:""});return true;}
+  const x=lies(t.a),y=lies(t.b);if(isNaN(x)||isNaN(y))return false;
+  const r=t.op===":"?(y===0?NaN:x/y):t.op==="·"?x*y:t.op==="+"?x+y:x-y;
+  Object.assign(t,{erg:r,zeile:`${t.a} ${t.op} ${t.b}`,rech:{x,op:t.op,y},a:"",op:"",b:""});return true;}
+function trTaste(v){const t=GM.tr;t.alt="";
+  if(/^[0-9]$/.test(v)||v===","){
+    if(t.erg!==null&&!t.op)Object.assign(t,trNeu());
+    const k=t.op?"b":"a";let s=t[k];
+    if(v===","){if(s.includes(","))return false;s=(s||"0")+",";}
+    else{if(s.replace(",","").length>=6)return false;s=s==="0"?v:s+v;}
+    t[k]=s;return;}
+  if(TR_OPS.includes(v)){
+    if(t.op&&t.b&&!trRechne())return false;
+    if(t.a===""&&t.erg!==null){if(!isFinite(t.erg))return false;t.a=trZahl(t.erg).replace("−","-");}
+    if(t.a===""||t.a===","||t.a==="-")return false;
+    Object.assign(t,{op:v,erg:null,zeile:"",rech:null});return;}
+  if(v==="=")return trRechne()?undefined:false;
+  if(v==="⌫"){if(t.erg!==null&&!t.a)Object.assign(t,trNeu());else if(t.b)t.b=t.b.slice(0,-1);else if(t.op)t.op="";else t.a=t.a.slice(0,-1);return;}
+  if(v==="C"){Object.assign(t,trNeu());return;}
+  return false;}
+function pruefDichte(){const o=cur(),d=STOFFE[o.stoff].d,dt=STOFFE[o.stoff].txt;let x;
+  if(MIT_TR){const t=GM.tr;
+    if((t.op&&t.b)||(t.a&&!t.op))trRechne();
+    if(t.erg===null){SND.nope();fb("","Noch keine Rechnung.",`Tippe ${zahl(o.m)} : ${o.V} = in den Taschenrechner.`);return;}
+    if(!isFinite(t.erg)){SND.nope();fb("bad","Durch 0 kann man nicht teilen.","Drücke C und tippe die Rechnung neu.");return;}
+    x=t.erg;}
+  else{x=lies(GM.ein);if(isNaN(x)){SND.nope();return false;}}
+  if(gleich(x,d)){naechsterSchritt(o);fb("ok",`Richtig! Die Dichte ist ${dt} g/cm³.`,`1 cm³ dieses Stoffs wiegt ${dt} g. Suche ihn jetzt in der Dichtetabelle.`);SND.found();return;}
+  const rechne=`Rechne Masse : Volumen, also ${zahl(o.m)} : ${o.V}.`,r=MIT_TR?GM.tr.rech:null,hilfe=MIT_TR?"":" "+(RECHENHILFE[o.V]||"");let t;
+  if(gleich(x,o.V/o.m))t=["Masse und Volumen sind vertauscht.",rechne];
+  else if(r&&r.op===":"&&!(gleich(r.x,o.m)&&gleich(r.y,o.V)))t=[`Falsche Zahlen getippt: ${GM.tr.zeile}.`,`Nimm deine Messwerte: ${zahl(o.m)} : ${o.V}.`];
+  else if(gleich(x,o.m*o.V))t=["Du hast malgenommen.",rechne];
+  else if(gleich(x,o.m-o.V)||gleich(x,o.m+o.V))t=["Plus und Minus passen hier nicht.",rechne];
+  else if(gleich(x,d*10)||gleich(x,d/10)||gleich(x,d*100)||gleich(x,d/100))t=["Das Komma steht falsch.",(RECHENHILFE[o.V]||rechne)];
+  else if(gleich(x,o.m))t=["Das ist erst die Masse.",`Teile sie noch durch das Volumen: ${zahl(o.m)} : ${o.V}.`];
+  else t=["Noch nicht richtig.",rechne+hilfe];
+  if(MIT_TR)GM.tr=Object.assign(trNeu(),{alt:(GM.tr.zeile?GM.tr.zeile+" = ":"")+trZahl(x)});
+  falsch(o,"dichte",t,`${zahl(o.m)} g : ${o.V} cm³ = ${dt} g/cm³.${hilfe}`);}
 
 // §5.7 Karten
 const nussBlase=(bild,text,art,klein)=>`<div class="nuss ${art||""}${klein?" klein":""}"><img src="${IMG[bild]||""}" alt="Nuss"><div class="sb">${esc(text)}</div></div>`;
 function anleitung(weiter){overlay(`<div class="kicker">So forschst du</div><h2>Dichte-Labor</h2>
   <div class="steps"><div><i>1</i><b>Tippen und wiegen</b><span>Erst vermuten: schwimmt, schwebt oder sinkt? Dann auf die Waage: die Masse in g.</span></div>
-   <div><i>2</i><b>Messen und rechnen</b><span>Bestimme das Volumen. Zieh die beiden Messwerte in die Formel und berechne die Dichte.</span></div>
+   <div><i>2</i><b>Messen und rechnen</b><span>Bestimme das Volumen. Zieh die beiden Messwerte in die Formel und berechne die Dichte${MIT_TR?" mit dem Taschenrechner":""}.</span></div>
    <div><i>3</i><b>Zuordnen und prüfen</b><span>Zieh den Gegenstand zur passenden Zeile der Dichtetabelle. Prüfe deine Vorhersage im Wasserbecken.</span></div></div>
   <div class="achtung">Dein erster Tipp kostet nichts. Fehler beim Messen, Rechnen und Zuordnen kosten Punkte.</div>
   <div class="acts"><button class="btn" data-close>Verstanden</button></div>`,weiter,"wide mid");}
@@ -911,8 +1000,10 @@ function bindSnd(v){const b=$("#snd",v);const set=()=>{b.innerHTML=S.sound?ICON.
 document.addEventListener("keydown",e=>{if(ANSICHT!=="labor"||!GM||GM.done||$("#ovl")||!$("#ein"))return;
   const k=e.key;
   if(k==="Enter"&&e.target.closest("button"))return;
-  const wert=/^[0-9]$/.test(k)?k:({",":",",".":",",Backspace:"⌫",Enter:"ok"})[k];
-  if(wert){e.preventDefault();aktion("k",wert);}});
+  const trModus=MIT_TR&&cur().step===3;
+  const tasten=Object.assign({",":",",".":",",Backspace:"⌫",Enter:"ok"},trModus?{":":":","/":":","÷":":","*":"·","x":"·","+":"+","-":"−","=":"=",Delete:"C"}:{});
+  const wert=/^[0-9]$/.test(k)?k:tasten[k];
+  if(wert){e.preventDefault();aktion(trModus?"tr":"k",wert);}});
 const VIEWS={
  titel(){GM=null;const v=vorlage("tpl-titel");$("#tTitel",v).src=IMG.titel;
   const gel=FAELLE.filter(f=>S.best[f.id]).length,st=FAELLE.reduce((s,f)=>s+(S.best[f.id]?S.best[f.id].st:0),0);
@@ -1044,9 +1135,9 @@ function bindKarten(stage){
     const o=cur();
     o.gegriffen=o.gegriffen===karte.dataset.quelle?"":karte.dataset.quelle;
     stage.querySelectorAll("[data-quelle]").forEach(k=>k.setAttribute("aria-pressed",String(k.dataset.quelle===o.gegriffen)));
-    const hinweis=$("#step .fb");
-    hinweis.className="fb";
-    hinweis.textContent=!o.gegriffen?"Auswahl aufgehoben.":o.step===3?"Tippe auf das passende Feld in der Formel.":"Tippe auf den Stoff mit der passenden Dichte.";
+    if(!o.gegriffen)fb("","Auswahl aufgehoben.");
+    else fb("",o.step===3?"Messkarte ausgewählt.":"Gegenstand ausgewählt.",o.step===3?"Tippe jetzt auf das passende Feld in der Formel.":"Tippe jetzt auf die Zeile mit deiner Dichte.");
+    $("#step .fb").outerHTML=fbHtml();fbGezeigt();
   }
   function zielAn(p){
     const ziel=document.elementFromPoint(p.clientX,p.clientY)?.closest("[data-ablage]");

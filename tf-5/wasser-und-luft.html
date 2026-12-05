@@ -4,7 +4,7 @@
 <!-- §1 Kopf -->
 <!--
   Titel: Wasser und Luft – Grundlage des Lebens (Themenfeld 5, NaWi 5/6)
-  Stand: 05.12.2026
+  Stand: 05.12.2026 (klarere Rückmeldungen)
   Zweck: Themenfeld-Lerntool zum Wiederholen und Üben von TF 5 (KC IGS Niedersachsen 2020)
   Zielgerät: iPad (Querformat und halber Bildschirm quer), Schul-Laptop (Windows 11, Edge), digitale Tafel (Newline/Prowise)
   Favicon: Kachelbild wasser-und-luft.png als Data-URI im Kopf.
@@ -22,6 +22,7 @@
   §2.1 Stil: Start         Appbar, Stand-Fußzeile, Hero, Glas-Box, Ablaufplan, Kapitelkarten, Abschlusskarte, Zurücksetzen
   §2.2 Stil: Lernen        Reiter, Wissenskästen, Merke, Bild-Platzhalter, Diagramme, Merksatz-Karte
   §2.3 Stil: Aufgaben      Aufgabenkarte, Antwortkärtchen, Zuordnen, Paare, Fehlerdetektiv, Zeig mal, Simulation, Ersatz-Vollbild, Rückfrage
+    §2.3.1 Stil: Rückmeldung  Rückmeldefeld (.fb mit .ic/.kopf/.tun/.zahl), Wackeln bei Fehlern
   §2.4 Stil: Spielbilder    Kapitelmotive, Wissensbilder und Laboransichten
   §3 Oberfläche            HTML-Grundgerüst (#app), Stand-Fußzeile
   §4 Daten                 TOOL (Titel, Fach, Speicherschlüssel), SVG_KNOW (Inline-Grafiken)
@@ -36,7 +37,7 @@
   §5.1 Ansichten           show(), askQuit(), go(), goReplace(), popstate, appbar(), VIEWS.home, VIEWS.stage
   §5.2 Aufgabentypen 1     TASK.mc, TASK.tf, TASK.sort, TASK.gap, TASK.order
   §5.2.1 Aufgabentypen 2   TASK.pairs, TASK.multi, TASK.flaw, TASK.spot
-  §5.3 Aufgabenablauf      mountTask(), runTasks(), showStageDone()
+  §5.3 Aufgabenablauf      fbFeld() (Rückmeldefeld), mountTask(), runTasks(), showStageDone()
   §5.4 Abschluss-Quiz      VIEWS.quizIntro, VIEWS.quiz (mit Nachlese-Liste nach Kapitel)
   §5.5 Simulationen        initLabFs(), pseudoFs(), syncPfs(), SIM.trennen (Kochsalz aus Steinsalz), SIM.priestley (Glasglocke)
   §5.7 Spielbilder          Bilddarstellung, Wissensblock, Kapitelkopf und Spielhinweis
@@ -228,10 +229,6 @@ a.back{text-decoration:none}
 .otxt{flex:1;font-weight:700}
 .iconbtn:disabled{opacity:.35;cursor:default}
 .tfoot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:14px;margin-top:16px}
-.fb{flex:1 1 260px;font-weight:700;min-height:3.2em;line-height:1.4}
-.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
-.fb small{display:block;font-weight:600;color:var(--ink);margin-top:3px}
-.fb .ico{vertical-align:-4px;width:22px;height:22px}
 .task.solved{border-color:#A7F3D0;animation:pop .45s ease}
 @keyframes pop{40%{transform:scale(1.015)}}
 .done-card{text-align:center;padding:28px}
@@ -257,6 +254,21 @@ body.pfs-open{overflow:hidden}
 .askbox p{margin:.5em 0 16px;color:var(--muted)}
 @media (max-width:640px){.pairs{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.task.solved{animation:none}.fc-in,.bar i{transition:none}}
+/* §2.3.1 Stil: Rückmeldung */
+/* Rückmeldung: Symbol, Kopfzeile (was passiert ist), darunter Erklärung bzw. was jetzt zu tun ist, Fehlerzähler; Fehler wackeln kurz */
+.fb{flex:1 1 260px;min-height:3.2em;display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:10px;align-content:start;padding:8px 12px;border-radius:12px;
+  font-weight:600;line-height:1.4;background:var(--accent-soft,#F1F5F9);box-shadow:inset 5px 0 0 var(--accent,#64748B);color:var(--ink)}
+.fb:empty{background:none;box-shadow:none;padding:0}
+.fb .ic{grid-row:1/span 3;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--accent,#64748B);color:#fff;font:900 1rem/1 var(--body)}
+.fb .kopf{font-weight:800;color:var(--accent-text,var(--ink))}
+.fb .tun,.fb .zahl{grid-column:2}
+.fb .zahl{justify-self:start;margin-top:4px;padding:1px 9px;border-radius:99px;background:#fff;font-size:.8rem;font-weight:700;color:var(--bad)}
+.fb.ok{background:var(--ok-soft);box-shadow:inset 5px 0 0 var(--ok)}.fb.ok .ic{background:var(--ok)}.fb.ok .kopf{color:var(--ok)}
+.fb.bad{background:var(--bad-soft);box-shadow:inset 5px 0 0 var(--bad)}.fb.bad .ic{background:var(--bad)}.fb.bad .kopf{color:var(--bad)}
+.fb.neu.bad{animation:fbWackeln .5s}.fb.neu:not(.bad){animation:fbPop .35s}
+@keyframes fbWackeln{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@keyframes fbPop{0%{transform:scale(.97);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.fb.neu{animation:none}}
 /* §2.4 Stil: Spielbilder */
 .hero.einstieg{background:linear-gradient(110deg,#25225f,#3730a3 57%,#066754);align-items:center}
 .einstieg .willkommen{display:flex;gap:16px;align-items:center;margin-top:10px}
@@ -1458,6 +1470,12 @@ TASK.spot=(body,t,ctx)=>{
 
 // §5.3 Aufgabenablauf
 const LVL=["","leicht","mittel","schwer"];
+// Rückmeldefeld füllen: art "ok" (grün), "bad" (rot, wackelt) oder "" (Hinweis, Fachfarbe); kopf = was passiert ist, tun = Erklärung bzw. was jetzt zu tun ist
+function fbFeld(fb,art,kopf,tun="",zahl=""){fb.className="fb "+(art||"info");
+  fb.innerHTML=`<span class="ic" aria-hidden="true">${art==="ok"?"✓":art==="bad"?"✗":"i"}</span><span class="kopf">${kopf}</span>${tun?`<span class="tun">${tun}</span>`:""}${zahl?`<span class="zahl">${zahl}</span>`:""}`;
+  void fb.offsetWidth;fb.classList.add("neu");
+  const r=fb.getBoundingClientRect();   // unter dem Bildschirmrand: ins Bild holen
+  if(r.bottom>innerHeight||r.top<0)fb.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});}
 let streak=0;
 function mountTask(host,t,label,onScore,onNext){
   host.innerHTML=`<div class="task"><div class="task-hd"><span class="ttype">${label}</span><span class="lvl">${LVL[t.lvl]||""}</span></div>
@@ -1465,20 +1483,23 @@ function mountTask(host,t,label,onScore,onNext){
    <div class="tfoot"><div class="fb" aria-live="polite"></div><div class="btnrow"><button class="btn ghost" id="sol" hidden>Lösung zeigen</button><button class="btn" id="nx" hidden>Weiter</button></div></div></div>`;
   const card=$(".task",host),fb=$(".fb",host),sol=$("#sol",host),nx=$("#nx",host);
   let misses=0,done=false;
-  const finish=(pts,head,why)=>{
+  const finish=(pts,head,why,art)=>{
     done=true;onScore(pts);
     streak=pts===2?streak+1:0;
     const extra=streak>=3?` · ${streak} in Folge ohne Hilfe!`:"";
-    fb.className="fb "+(pts>0?"ok":"");
-    fb.innerHTML=`${pts>0?ICON.check:""} ${head}${pts?` (+${pts} Punkt${pts>1?"e":""})`:""}${extra}<small>${why||""}</small>`;
+    // bei gezeigter Lösung kein „Genau!“ aus dem Erklärtext der richtigen Antwort
+    fbFeld(fb,art||(pts>0?"ok":""),`${head}${pts?` (+${pts} Punkt${pts>1?"e":""})`:""}${extra}`,pts?why||"":String(why||"").replace(/^(Genau|Richtig)!\s*/,""));
     if(pts>0){card.classList.add("solved");beep(true);}
     sol.hidden=true;nx.hidden=false;nx.focus({preventScroll:true});
   };
   const ctx={
     locked:()=>done,
     solve(why){finish(misses?1:2,misses?"Richtig – diesmal mit einem Umweg.":"Richtig!",why);},
-    miss(why){misses++;beep(false);fb.className="fb bad";fb.innerHTML=`${ICON.cross} Noch nicht.<small>${why}</small>`;if(misses>=2)sol.hidden=false;},
-    forceReveal(){setTimeout(()=>{if(!done)finish(0,"Nicht ganz – die richtige Antwort ist grün markiert.",api.reveal());},0);}
+    // Fehlerzähler: ab dem 2. Fehler erscheint der Knopf „Lösung zeigen“
+    miss(why){misses++;beep(false);if(misses>=2)sol.hidden=false;
+      fbFeld(fb,"bad","Das stimmt noch nicht.",why,misses<2?"Fehler 1 von 2 · beim 2. Fehler kannst du dir die Lösung zeigen lassen"
+        :`Fehler ${misses} · versuch es noch einmal oder tippe auf „Lösung zeigen“`);},
+    forceReveal(){setTimeout(()=>{if(!done)finish(0,"Das stimmt nicht – die richtige Antwort ist grün markiert.",api.reveal(),"bad");},0);}
   };
   const api=TASK[t.type]($(".tbody",host),t,ctx);
   sol.onclick=()=>finish(0,"Hier ist die Lösung. Schau sie dir genau an.",api.reveal());
@@ -1537,7 +1558,7 @@ VIEWS.quiz=()=>{
       guard=true;const ok=opts[+b.dataset.j][1];btns.forEach(x=>x.disabled=true);
       btns.forEach((x,j)=>{if(opts[j][1])x.classList.add("ok");});if(!ok){b.classList.add("bad");missed.push(q);}
       if(ok)right++;beep(ok);
-      fb.className="fb "+(ok?"ok":"bad");fb.innerHTML=`${ok?ICON.check+" Richtig!":ICON.cross+" Nicht ganz – grün ist richtig."}<small>${q[3]}</small>`;
+      fbFeld(fb,ok?"ok":"bad",ok?"Richtig!":"Diese Antwort stimmt nicht – grün ist richtig.",q[3]);
       $("#nx").hidden=false;
     });
     $("#nx").onclick=()=>{idx++;if(idx<qs.length)render();else finish();};

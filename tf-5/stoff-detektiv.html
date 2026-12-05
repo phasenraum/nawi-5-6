@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <!-- §1 Kopf -->
-<!-- Stoff-Detektiv · Lernspiel NaWi 5/6, TF 5 Wasser und Luft, Baustein 100 · Stand 29.11.2026
+<!-- Stoff-Detektiv · Lernspiel NaWi 5/6, TF 5 Wasser und Luft, Baustein 100 · Stand 05.12.2026 (klarere Rückmeldungen)
      Zweck: Spuren (unbekannte Stoffe) mit einer geplanten Versuchsreihe bestimmen und so den Täter überführen
      Zielgerät: iPad quer und halber Bildschirm quer; läuft auch am Laptop und an der Tafel -->
 <meta charset="utf-8">
@@ -17,9 +17,9 @@
   §2 Stil            CSS
     §2.1 Grundlagen    Farben (Detektivbüro: Holz, Aktenpapier, Kork, Indigo), Schriften, Knöpfe, Pillen
     §2.2 Titel         Startseite: Titelbild, Fallakten (.akte), Stempel
-    §2.3 Labor         Kopfleiste (.hud), Labortisch (.stage), Werkzeuge (.tools)
+    §2.3 Labor         Kopfleiste (.hud), Labortisch (.stage), Meldung (.satz.meldung), Werkzeuge (.tools)
     §2.4 Ermittlungsbogen   Protokoll (.prot), Beweisbeutel, Probenmenge, Verdächtigen-Wand (.wand)
-    §2.5 Fenster       .ovl, .card, Nuss-Sprechblase, Kandidaten, Kartei, Täterfrage, Ergebnis
+    §2.5 Fenster       .ovl, .card, Nuss-Sprechblase, Was-tun-Zeile (.tun-zeile), Kandidaten, Kartei, Täterfrage, Ergebnis
     §2.6 Versuchsstation   Arbeitsfläche, Werkstück und Ziel
   §3 Oberfläche      <template> für Titel (tpl-titel) und Labor (tpl-labor)
   §4 Daten
@@ -29,7 +29,7 @@
     §4.4 Fälle         FAELLE (Geschichte, Stoff-Kartei, Verdächtige, Zahl der Spuren, Formen)
     §4.5 Grafikmaße    SP – Größe und Ankerpunkte der Blender-Grafiken (aus anker.json)
   §5 Logik
-    §5.1 Hilfen        $, esc, shuffle, ICON, sterne(), FS (Vollbild), SND (Töne)
+    §5.1 Hilfen        $, esc, shuffle, meldung(), tunZeile(), ICON, sterne(), FS (Vollbild), SND (Töne)
     §5.2 Speicher      KEY, S, save(), frei(), ALLE (?alle)
     §5.3 Spielzustand  GM, startFall(), erg(), widerspruch(), kandidatenFuer(), tiefe(), punkte(), uiHud()
     §5.4 Zeichnungen   spr(), probeBild(), szene() – Blender-Grafiken auf dem Labortisch
@@ -146,6 +146,17 @@ html.fs .hud{padding-left:120px}
 @keyframes pop{0%{transform:scale(.95);opacity:.6}}
 .satz{min-height:2.7em;margin:8px 2px 8px;font-weight:700;font-size:1rem}
 .satz b{color:var(--acc-d)}
+/* Hinweis oder Fehler unter dem Labortisch: Symbol, Kopfzeile, was jetzt zu tun ist */
+.satz.meldung{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:10px;align-items:start;margin:8px 0;padding:8px 12px;border-radius:12px;
+  background:var(--acc-bg);box-shadow:inset 5px 0 0 var(--acc);color:var(--tx);line-height:1.3}
+.satz.meldung .ic{grid-row:1/span 2;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font:900 1rem/1 var(--body)}
+.satz.meldung .kopf{font-weight:800;color:var(--acc-d)}
+.satz.meldung .tun{grid-column:2}
+.satz.meldung.bad{background:var(--err-bg);box-shadow:inset 5px 0 0 var(--err)}.satz.meldung.bad .ic{background:var(--err)}.satz.meldung.bad .kopf{color:var(--err)}
+.satz.neu.bad{animation:fbWackeln .5s}.satz.neu:not(.bad){animation:fbPop .35s}
+@keyframes fbWackeln{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@keyframes fbPop{0%{transform:scale(.97);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.satz.neu{animation:none!important}}
 .tools{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .tool{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 7px;border-radius:10px;background:var(--papier-l);font-weight:800;font-size:.76rem;line-height:1.1;
   box-shadow:inset 0 0 0 2px var(--messing),0 4px 0 #8A6620;color:var(--tx);transition:transform .08s}
@@ -217,6 +228,9 @@ button.polaroid:hover{transform:rotate(0) scale(1.04)}
 .nuss .sb{flex:1;background:#fff;border-radius:16px 16px 16px 4px;padding:12px 14px;font-size:.98rem;box-shadow:inset 0 0 0 1.5px var(--linie)}
 .nuss.ok .sb{background:var(--ok-bg);box-shadow:inset 0 0 0 1.5px #A9D8B8}
 .nuss.bad .sb{background:var(--err-bg);box-shadow:inset 0 0 0 1.5px #EBB9AF}
+.tun-zeile{display:flex;gap:10px;align-items:center;margin:2px 0 8px;padding:10px 14px;border-radius:12px;background:#FFF4D6;
+  box-shadow:inset 0 0 0 2px var(--gold);font-weight:800;text-align:left;color:var(--tx)}
+.tun-zeile>span:first-child{font-size:1.3rem;color:var(--messing);line-height:1}
 .goal{display:flex;align-items:center;gap:12px;margin:0 0 10px;padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.6);text-align:left}
 .goal b{font-family:var(--display);font-size:2rem;font-weight:800;color:var(--acc);line-height:1}
 .goal span{font-size:.92rem;color:var(--tx2)}
@@ -297,7 +311,7 @@ table.kt{border-collapse:collapse;width:100%;font-size:.86rem;text-align:left}
         <button class="btn sec klein" id="anl"><span data-icon="info"></span>So geht’s</button></div></div>
   </header>
   <main class="akten" id="cases"></main>
-  <footer class="foot"><span>Stand: 29.11.2026</span><button id="tNeu" type="button">Neue Klasse starten</button></footer>
+  <footer class="foot"><span>Stand: 05.12.2026</span><button id="tNeu" type="button">Neue Klasse starten</button></footer>
 </template>
 
 <template id="tpl-labor">
@@ -435,6 +449,13 @@ const ICON={
 const sterne=n=>[0,1,2].map(i=>`<span class="s ${i<n?"st-on":"st-off"}">${ICON.star}</span>`).join("");
 function fuelle(v){v.querySelectorAll("[data-icon]").forEach(e=>e.innerHTML=ICON[e.dataset.icon]||"");}
 function vorlage(id){const v=document.createElement("div");v.className="view";v.appendChild($("#"+id).content.cloneNode(true));fuelle(v);return v;}
+// Meldung unter dem Labortisch (statt Toast): art "bad" rot und wackelnd, sonst Hinweis in Indigo
+function meldung(art,kopf,tun=""){const s=$("#satz");if(!s)return;
+  s.className="satz meldung "+(art||"info");
+  s.innerHTML=`<span class="ic" aria-hidden="true">${art==="bad"?"✗":"i"}</span><span class="kopf">${kopf}</span>${tun?`<span class="tun">${tun}</span>`:""}`;
+  void s.offsetWidth;s.classList.add("neu");}
+// Zeile „Was du jetzt tust“ unter Nuss’ Sprechblase in Fehlerfenstern
+const tunZeile=t=>`<p class="tun-zeile"><span aria-hidden="true">➜</span><span>${t}</span></p>`;
 function toast(t){const alt=$(".toast");if(alt)alt.remove();const e=document.createElement("div");e.className="toast";e.textContent=t;$(".view").appendChild(e);setTimeout(()=>e.remove(),2600);}
 
 // Vollbild für die Spielansicht, im gesperrten Rahmen als Overlay.
@@ -612,7 +633,7 @@ function stationZeigen({quelle,ziel,quellbild,zielbild,auftrag},abschliessen){
     <button type="button" id="werkstueck" aria-pressed="false"><span class="objekt" aria-hidden="true">${quellbild}</span><span class="etikett">${esc(quelle)}</span></button>
     <span class="pfeil" aria-hidden="true">→</span>
     <button type="button" id="ziel"><span class="objekt" aria-hidden="true">${zielbild}</span><span class="etikett">${esc(ziel)}</span></button></div>`;
-  satz.textContent=auftrag;
+  satz.className="satz";satz.textContent=auftrag;
   const werk=$("#werkstueck",st),feld=$("#ziel",st),bild=werk.querySelector(".objekt");
   // Eine alte Station kann nach einem Proben- oder Werkzeugwechsel nichts mehr verbuchen.
   const fertig=(tastatur=false)=>{
@@ -624,12 +645,13 @@ function stationZeigen({quelle,ziel,quellbild,zielbild,auftrag},abschliessen){
   function nehmen(aktiv){
     werk.setAttribute("aria-pressed",String(aktiv));
     werk.parentElement.classList.toggle("bereit",aktiv);
-    satz.textContent=aktiv?`${quelle} ausgewählt. Tippe jetzt auf „${ziel}“.`:auftrag;
+    if(aktiv)meldung("",`${quelle} ausgewählt.`,`Tippe jetzt auf „${ziel}“.`);
+    else{satz.className="satz";satz.textContent=auftrag;}
   }
   const aufnehmen=()=>nehmen(werk.getAttribute("aria-pressed")!=="true");
   const anwenden=tastatur=>{
     if(werk.getAttribute("aria-pressed")==="true")fertig(tastatur);
-    else satz.textContent=`Wähle zuerst „${quelle}“. ${auftrag}`;
+    else meldung("",`Wähle zuerst „${quelle}“.`,auftrag);
   };
   // Zeiger hier direkt bedienen. Tastatur und Bedienungshilfen lösen einen Klick ohne Zeiger aus.
   werk.onclick=e=>{if(e.detail===0)aufnehmen();};
@@ -693,13 +715,14 @@ function uiStage(neu){const p=GM.proben[GM.sel],t=GM.last,r=t?p.tests[t]:null,st
   markiereWerkzeug(GM.station?.id||t);
   if(GM.station){stoffStation(p,GM.station.id);return;}
   st.innerHTML=szene(p,t,r);
+  $("#satz").className="satz";
   $("#satz").innerHTML=t?TESTS.find(q=>q.id===t).satz[r]+(t==="wasser"&&r==="nicht"&&p.form==="pulver"?" Das Wasser wird trüb.":"")+(GM.notiz||"")
     :p.fertig?`Spur ${p.bu} ist bewiesen. Wähle eine andere Spur im Ermittlungsbogen.`
     :p.menge===0?`Von Spur ${p.bu} ist nichts mehr übrig. Für neue Versuche brauchst du eine neue Probe.`
     :`Spur ${p.bu} ist ${AUS[lookVon(p)]}. Wähle ein Werkzeug für deinen Versuch.`;}
 function versuch(id){SND.init();const p=GM.proben[GM.sel];GM.notiz="";
-  if(p.fertig){SND.nope();toast(`Spur ${p.bu} ist schon bewiesen. Wähle eine andere Spur.`);return;}
-  if(id==="nagel"&&p.form==="pulver"){GM.station=null;GM.last=null;uiStage();SND.nope();$("#satz").textContent="Pulver lässt sich nicht ritzen. Wähle einen anderen Versuch.";return;}
+  if(p.fertig){SND.nope();meldung("",`Spur ${p.bu} ist schon bewiesen.`,"Wähle im Ermittlungsbogen eine andere Spur.");return;}
+  if(id==="nagel"&&p.form==="pulver"){GM.station=null;GM.last=null;uiStage();SND.nope();meldung("bad","Pulver lässt sich nicht ritzen.","Wähle einen anderen Versuch.");return;}
   // Ein schon gemachter Versuch steht im Protokoll und wird nur noch einmal gezeigt.
   if(p.tests[id]){GM.station=null;GM.last=id;SND.click();uiStage(true);return;}
   if(p.menge<=0){nachschubFrage(p,id);return;}
@@ -722,6 +745,7 @@ function nachschubFrage(p,id){SND.nope();
 function kosten(){SND.init();SND.wrong();const neu=GM.kost===0;if(neu){GM.kost=1;uiHud();uiTools();}
   overlay(`<div class="kicker bad">${neu?`Stopp! · −${PUNKTE.kosten} Punkte`:"Stopp!"}</div><h2>Niemals probieren</h2>
     ${nussBlase("nuss_traurig","Im Fachraum gibt es keine Geschmacksproben. Viele Stoffe sind giftig, auch wenn sie wie Zucker aussehen.","bad")}
+    ${tunZeile("Untersuche mit Magnet, Strom, Wasser, Kerze oder Nagel.")}
     <div class="acts"><button class="btn" data-close>Verstanden</button></div>`,null,"mid");}
 const menge=p=>`<span class="menge" aria-label="Probenmenge">${Array.from({length:p.max},(_,i)=>`<i class="${i<p.menge?"":"leer"}"></i>`).join("")}</span>`;
 function uiProt(){const kopf=`<tr><th>Spur</th>${TESTS.map(t=>`<th>${ICON[t.id]}${t.kopf}</th>`).join("")}<th>Stoff</th></tr>`;
@@ -748,7 +772,8 @@ function uiWand(){const w=$("#wand");if(w)w.innerHTML=GM.f.verd.map((v,k)=>polar
 // Beweispflicht: Ein Stoff zählt nur, wenn die eigenen Beobachtungen dieser Spur keinen anderen Stoff der Kartei mehr zulassen.
 function bestimmen(k){const p=GM.proben[k];if(GM.sel!==k)waehle(k);
   if(!Object.keys(p.tests).length&&kandidatenFuer(p).length>1){SND.nope();
-    overlay(`${nussBlase("nuss_lupe",`Erst untersuchen, dann beweisen! Wähle einen Versuch für Spur ${p.bu}.`)}<div class="acts"><button class="btn" data-close>Alles klar</button></div>`,null,"mid");return;}
+    overlay(`<div class="kicker bad">Noch kein Beweis</div><h2>Erst untersuchen, dann beweisen</h2>${nussBlase("nuss_lupe",`Für Spur ${p.bu} hast du noch keinen Versuch gemacht.`)}
+      ${tunZeile(`Wähle ein Werkzeug und untersuche Spur ${p.bu}.`)}<div class="acts"><button class="btn" data-close>Alles klar</button></div>`,null,"mid");return;}
   const gemessen=TESTS.filter(t=>p.tests[t.id]).map(t=>`<span>${t.name}: ${ERG[p.tests[t.id]]}</span>`).join("");
   const passend=p.hilfe?kandidatenFuer(p):[];
   overlay(`<div class="kicker">Spur ${p.bu} bestimmen</div><h2>Welcher Stoff ist das?</h2>
@@ -763,14 +788,15 @@ function bestimmen(k){const p=GM.proben[k];if(GM.sel!==k)waehle(k);
   $("#bKartei").onclick=()=>kartei(()=>bestimmen(k));}
 function pruefen(k,stoff){const p=GM.proben[k],passend=kandidatenFuer(p),w=widerspruch(p,stoff);
   if(w){GM.falsch++;p.weg.push(stoff);p.hilfe=true;SND.wrong();uiHud();uiProt();
-    const txt=w.aus?`Sieh genau hin: Spur ${p.bu} ist ${AUS[lookVon(p)]} (${FORM[p.form]}). ${STOFFE[stoff].name} sieht in diesem Fall anders aus.`
-      :`Schau in den Ermittlungsbogen: Bei „${w.t.name}“ steht „${ERG[w.r]}“. Das passt nicht zu ${STOFFE[stoff].name}.`;
+    const txt=w.aus?`Spur ${p.bu} ist ${AUS[lookVon(p)]} (${FORM[p.form]}). ${STOFFE[stoff].name} sieht in diesem Fall anders aus.`
+      :`Im Ermittlungsbogen steht bei „${w.t.name}“: ${ERG[w.r]}. Das passt nicht zu ${STOFFE[stoff].name}.`;
     overlay(`<div class="kicker bad">Falsch bestimmt · −${PUNKTE.falsch} Punkte</div><h2>Das ist nicht ${esc(STOFFE[stoff].name)}</h2>
-      ${nussBlase("nuss_denkt",txt,"bad")}<div class="acts"><button class="btn" data-close>Weiter ermitteln</button></div>`,null,"mid");return;}
+      ${nussBlase("nuss_denkt",txt,"bad")}${tunZeile("Wähle einen Stoff, der zu allen Beobachtungen passt.")}<div class="acts"><button class="btn" data-close>Weiter ermitteln</button></div>`,null,"mid");return;}
   if(passend.length>1){GM.unsicher++;p.hilfe=true;SND.wrong();uiHud();uiProt();
-    const andere=passend.filter(s=>s!==stoff).map(s=>STOFFE[s].name);
+    const andere=passend.filter(s=>s!==stoff).map(s=>STOFFE[s].name),alle=[STOFFE[stoff].name,...andere];
     overlay(`<div class="kicker bad">Beweis fehlt · −${PUNKTE.unsicher} Punkte</div><h2>Das reicht noch nicht</h2>
-      ${nussBlase("nuss_denkt",`Deine Beobachtungen passen auch zu ${liste(andere)}. Raten zählt nicht – ein Detektiv braucht Beweise. Untersuche Spur ${p.bu} weiter.`,"bad")}
+      ${nussBlase("nuss_denkt",`Deine Beobachtungen passen auch zu ${liste(andere)}. Raten zählt nicht – ein Detektiv braucht Beweise.`,"bad")}
+      ${tunZeile(`Mach mit Spur ${p.bu} noch einen Versuch, bei dem sich ${liste(alle)} unterscheiden.`)}
       <div class="acts"><button class="btn" data-close>Weiter ermitteln</button></div>`,null,"mid");return;}
   const s=STOFFE[p.stoff];p.fertig=true;GM.station=null;GM.last=null;SND.found();uiProt();uiStage();uiTools();
   const letzte=GM.proben.every(q=>q.fertig);
@@ -793,7 +819,8 @@ function anklagen(v){SND.init();
   const extra=sp.filter(s=>!set.includes(s)).map(s=>STOFFE[s].name),fehlt=set.filter(s=>!sp.includes(s)).map(s=>STOFFE[s].name);
   const txt=extra.length?`Am Tatort gibt es Spuren von ${liste(extra)}. Das hatte ${n} aber nicht dabei.`:`${n} hatte auch ${liste(fehlt)} dabei. Davon gibt es am Tatort keine Spur.`;
   overlay(`<div class="kicker bad">Falsche Anklage · −${PUNKTE.taeter} Punkte</div><h2>${esc(n)} war es nicht</h2>
-    ${nussBlase("nuss_denkt",txt,"bad")}<div class="acts"><button class="btn" data-close>Nochmal überlegen</button></div>`,taeterFrage,"mid");}
+    ${nussBlase("nuss_denkt",txt,"bad")}${tunZeile(`Suche die Person, die genau diese Stoffe dabeihatte: ${liste(sp.map(s=>STOFFE[s].name))}.`)}
+    <div class="acts"><button class="btn" data-close>Nochmal überlegen</button></div>`,taeterFrage,"mid");}
 </script>
 <script>
 // §5.9 Karten

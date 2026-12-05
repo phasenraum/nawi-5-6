@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <!-- §1 Kopf -->
-<!-- Reise der roten Blutzelle · Lernspiel (Runner) NaWi 5/6, TF 5 Wasser und Luft, Baustein 190 · Stand 05.12.2026
+<!-- Reise der roten Blutzelle · Lernspiel (Runner) NaWi 5/6, TF 5 Wasser und Luft, Baustein 190 · Stand 05.12.2026 (klarere Rückmeldungen)
      Zweck: Lungen- und Körperkreislauf, Herz, Arterie/Vene/Kapillare, Gasaustausch und Blutbestandteile spielerisch erleben
      Zielgerät: iPad quer (auch halber Bildschirm) und Laptop an der digitalen Tafel (1280 × 720) -->
 <meta charset="utf-8">
@@ -19,7 +19,7 @@
     §2.2 Kopf & Bühne    Kopfleiste, Körperkarte, Spielfeld, Banner
     §2.3 Körperkarte     Panel links, Abschnitts-Info, Stand
     §2.3.1 Missionsanzeige und Vergrößerung
-    §2.4 Karten          Overlays: Start, Pause, Etappenfrage, Ergebnis, Kreislaufpass
+    §2.4 Karten          Overlays: Start, Pause, Etappenfrage mit Rückmeldefeld (.erkl), Ergebnis, Kreislaufpass
     §2.5 Titelbild und Spielanleitung
   §3 Oberfläche        HTML-Grundgerüst (#app, Kopf, Karte, Bühne)
   §4 Daten
@@ -46,7 +46,7 @@
     §5.8.1 Bewegung und Kollisionen
       §5.8.2 Venensteuerung
     §5.9 Schleife        update(), loop(), endeAbschnitt()
-    §5.10 Karten         Startbildschirm, Anleitung, Fragen, Ergebnis, Kreislaufpass
+    §5.10 Karten         Startbildschirm, Anleitung, Fragen (erklaerung()), Ergebnis, Kreislaufpass
     §5.10.0 Start und Ergebnis
     §5.10.1 Organansicht
     §5.11 START          Einstieg und Eingabe per Tastatur, Wischen oder Tippen
@@ -201,8 +201,17 @@ html.fs-ersatz #app{position:fixed;inset:0;z-index:10}
 .antw button.falsch{background:#FEF2F2;color:#991B1B;box-shadow:inset 0 0 0 2px #FCA5A5,0 4px 0 #FCA5A5;opacity:.8}
 .antw button.richtig{background:var(--ok-bg);color:var(--ok);box-shadow:inset 0 0 0 2px #6EE7B7,0 4px 0 #6EE7B7}
 .antw button[disabled]{cursor:default}
-.erkl{padding:10px 14px;border-radius:14px;font-weight:700;margin:0 0 12px}
-.erkl.ok{background:var(--ok-bg);color:var(--ok)}.erkl.no{background:#FEF2F2;color:#991B1B}
+/* Rückmeldung zur Frage: Symbol, Kopfzeile (was passiert ist), darunter Erklärung bzw. was jetzt zu tun ist; Fehler wackeln kurz */
+.erkl{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:10px;align-items:start;padding:10px 14px;border-radius:14px;font-weight:700;margin:0 0 12px;line-height:1.35}
+.erkl[hidden]{display:none}
+.erkl .ic{grid-row:1/span 2;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font:900 1.05rem/1 var(--body)}
+.erkl .kopf{font-weight:800}.erkl .tun{grid-column:2;color:var(--tx)}
+.erkl.ok{background:var(--ok-bg);color:var(--ok);box-shadow:inset 5px 0 0 var(--ok)}.erkl.ok .ic{background:var(--ok)}
+.erkl.no{background:#FEF2F2;color:#991B1B;box-shadow:inset 5px 0 0 #B91C1C}.erkl.no .ic{background:#B91C1C}
+.erkl.neu.no{animation:fbWackeln .5s}.erkl.neu.ok{animation:fbPop .35s}
+@keyframes fbWackeln{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@keyframes fbPop{0%{transform:scale(.97);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.erkl.neu{animation:none}}
 .acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 12px;text-align:center}
 .stat{padding:10px 6px;border-radius:16px;background:#F8FAFC;border:1.5px solid var(--line)}
@@ -1453,9 +1462,9 @@ function herzTipp(){
   const H=G.herz;let best=-1,bd=9;
   H.schlaege.forEach((tb,k)=>{if(!H.treffer[k]&&Math.abs(G.t-tb)<bd){bd=Math.abs(G.t-tb);best=k;}});
   const x=spielerX(),y=cv.height/2-cv.height*.17;
-  if(best<0||bd>H.fenster){pop("Außer Takt",x,y,"#FCA5A5");return;}
+  if(best<0||bd>H.fenster){pop("✗ Außer Takt",x,y,"#FCA5A5",false,1.4);return;}
   if(bd<H.perfekt){H.treffer[best]="perfekt";G.pkt+=25;SND.perfekt();pop("Perfekt! +25",x,y,"#FDE047");}
-  else{H.treffer[best]="gut";G.pkt+=10;pop("Gut +10",x,y,"#FCA5A5");}
+  else{H.treffer[best]="gut";G.pkt+=10;pop("Gut +10",x,y,"#A7F3D0");}
   uiHud();
 }
 function tauschziel(o){
@@ -1571,7 +1580,7 @@ function treffer(o){
   if(G.invuln>0)return;
   G.leben--;G.invuln=1.4;G.flash=1;G.wackeln=1;SND.hit();uiHud();
   const meldung={klappe:"Muskelschub verpasst!",bakterie:"Bakterium berührt"}[o?.typ]||"Zusammenstoß";
-  pop(meldung,cv.width*.42,G.y-cv.height*.13,"#FCA5A5");
+  pop("✗ "+meldung,cv.width*.42,G.y-cv.height*.13,"#FCA5A5",false,1.4);
   if(G.leben<=0){G.run=false;G.phase="aus";setTimeout(endeKarte,500);}
 }
 function kollision(dt){
@@ -1582,7 +1591,7 @@ function kollision(dt){
         o.verpasst=true;G.kapErledigt++;
         if(o.typ==="zelle"){
           G.pkt=Math.max(0,G.pkt-10);
-          pop("Zelle verpasst",px+cv.height*.2,o.seite<0?cv.height*.2:cv.height*.8,"#FCA5A5");uiHud();
+          pop("✗ Zelle verpasst",px+cv.height*.2,o.seite<0?cv.height*.2:cv.height*.8,"#FCA5A5",false,1.4);uiHud();
         }
         if(G.kapErledigt===G.kapFolge.length)kapillareAbschliessen();
       }
@@ -1794,6 +1803,10 @@ function overlay(html, {kartenklasse, titel}={}){const alt=$("#ovl");if(alt)alt.
   if(kartenklasse)o.firstElementChild.classList.add(kartenklasse);
   if(titel)o.firstElementChild.setAttribute("aria-labelledby",titel);
   $("#app").appendChild(o);return o;}
+// Rückmeldefeld der Frage füllen: art "ok" oder "no"; kopf = was passiert ist, tun = Erklärung bzw. was jetzt zu tun ist
+function erklaerung(e,art,kopf,tun){e.className="erkl "+art;e.hidden=false;
+  e.innerHTML=`<span class="ic" aria-hidden="true">${art==="ok"?"✓":"✗"}</span><span class="kopf">${kopf}</span><span class="tun">${tun}</span>`;
+  void e.offsetWidth;e.classList.add("neu");}
 function frageKarte(von,bis,weiter){
   const gruppe=ABSCHNITTE.slice(von,bis);
   const ohneStempel=gruppe.filter(a=>!S.pass[a.id]);
@@ -1808,7 +1821,7 @@ function frageKarte(von,bis,weiter){
   const bilanz=von===0?"":`<p class="tipp">${ORGANE[organ()].name} · ${G.kapGeliefert}/${O2_PLAETZE} Zellen versorgt. ${G.kapGeliefert>=MISSIONSZIEL?"Versorgungsauftrag erfüllt.":"Diese Fahrt zählt als Besuch."}</p>`;
   const o=overlay(`<div class="kicker">${a.kreis} geschafft</div><h2>${ziel}</h2>${bilanz}<p class="frage">${q.f}</p>
     <div class="antw" id="antw">${reihen.map(j=>`<button data-j="${j}">${q.a[j]}</button>`).join("")}</div>
-    <div class="erkl" id="erkl" hidden></div>
+    <div class="erkl" id="erkl" role="status" hidden></div>
     <div class="acts"><button class="btn" id="bWeiter" hidden><span class="lbl">${naechstes}</span></button></div>`);
   let fehler=0;G.fragen++;
   o.querySelectorAll("#antw button").forEach(btn=>btn.onclick=()=>{
@@ -1817,11 +1830,11 @@ function frageKarte(von,bis,weiter){
       btn.classList.add("richtig");o.querySelectorAll("#antw button").forEach(x=>x.disabled=true);SND.richtig();
       let bonus="";
       if(!fehler){G.richtig++;S.fragenOk[q.id||a.id+k]=true;S.pass[a.id]=true;G.pkt+=50;bonus=" +50 Punkte!";save();}
-      e.className="erkl ok";e.innerHTML=`<b>Richtig!</b>${bonus} ${q.e}`;e.hidden=false;
+      erklaerung(e,"ok","Richtig!"+bonus,q.e);
       $("#bWeiter").hidden=false;$("#bWeiter").focus({preventScroll:true});uiHud();
     }else{
       fehler++;SND.falsch();btn.classList.add("falsch");btn.disabled=true;
-      e.className="erkl no";e.innerHTML=`<b>Noch ein Versuch.</b> ${q.hilfe?.[j]||"Lies die übrigen Antworten und wähle noch einmal."}`;e.hidden=false;
+      erklaerung(e,"no","Diese Antwort stimmt nicht.",(q.hilfe?.[j]?q.hilfe[j]+" ":"")+"Wähle eine andere Antwort.");
     }
   });
   $("#bWeiter").onclick=()=>{o.remove();weiter();};

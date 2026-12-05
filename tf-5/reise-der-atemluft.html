@@ -3,7 +3,7 @@
 <!-- §1 Kopf -->
 <head>
 <meta charset="utf-8">
-<!-- Reise der Atemluft · Lernspiel NaWi 5/6, TF 5 Wasser und Luft, Baustein 180 · Stand 05.12.2026 -->
+<!-- Reise der Atemluft · Lernspiel NaWi 5/6, TF 5 Wasser und Luft, Baustein 180 · Stand 05.12.2026 (klarere Rückmeldungen) -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="reihenfolge" content="180">
@@ -111,6 +111,14 @@ button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #ff
 canvas{width:100%;height:100%;display:block;touch-action:none;outline:0;-webkit-user-select:none;user-select:none}
 #banner{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);max-width:calc(100% - 18px);width:max-content;margin:0;background:#0d2835ee;color:#fff8e8;border:1px solid #ffffff50;border-radius:12px;padding:7px 14px;text-align:center;font-size:clamp(16px,1.7vw,24px);line-height:1.15;font-weight:750;pointer-events:none}
 #banner.feedback{border-color:var(--gold);color:#fff2c6}
+/* Spielmeldungen mit Symbol: Fehler rot und wackelnd, Erfolg grün; darunter optional, was jetzt zu tun ist */
+#banner .ic{display:inline-grid;place-items:center;width:1.25em;height:1.25em;border-radius:50%;margin-right:.4em;font-size:.85em;background:#fff3;vertical-align:.05em}
+#banner .tun{display:block;font-size:.78em;font-weight:650;margin-top:2px}
+#banner.bad{background:#7f1d1df2;border-color:#fca5a5;color:#fff}#banner.bad .ic{background:#fff;color:#b91c1c}
+#banner.ok{background:#065f46f2;border-color:#6ee7b7;color:#fff}#banner.ok .ic{background:#fff;color:#047857}
+#banner.neu.bad{animation:bannerWackeln .5s}
+@keyframes bannerWackeln{20%{transform:translateX(calc(-50% - 8px))}40%{transform:translateX(calc(-50% + 7px))}60%{transform:translateX(calc(-50% - 5px))}80%{transform:translateX(calc(-50% + 3px))}}
+@media (prefers-reduced-motion:reduce){#banner.neu{animation:none}}
 .tripfoot{display:flex;align-items:center;gap:16px;padding:9px 14px;min-height:46px;border-top:1px solid #476973}
 #stationCount{font-weight:700;font-variant-numeric:tabular-nums}
 #trail{display:flex;gap:4px;flex:1}
@@ -244,8 +252,18 @@ canvas{width:100%;height:100%;display:block;touch-action:none;outline:0;-webkit-
 .ac-answer.wrong .ac-letter { background:#994821; color:white; }
 .ac-answer.right { border-color:#46886f; background:#e4f6e8; color:#144c34; }
 .ac-answer.right .ac-letter { background:#2c7650; color:#fff; }
-#card .ac-feedback { border-left:4px solid #488e76; padding:.46em .72em; color:#164c37; background:#ecf6ee; margin-top:.66em; }
-#card .ac-feedback.retry { border-color:#b46e5d; background:#fff3e8; color:#653d29; }
+/* Rückmeldung zur Frage: Symbol, Kopfzeile (was passiert ist), darunter was jetzt zu tun ist; Fehler rot und wackelnd */
+#card .ac-feedback { display:grid; grid-template-columns:1.6em minmax(0,1fr); column-gap:.6em; align-items:start;
+  border-left:5px solid #2c7650; border-radius:10px; padding:.5em .75em; color:#164c37; background:#e4f6e8; margin-top:.66em; }
+#card .ac-feedback[hidden] { display:none; }
+#card .ac-feedback .ic { grid-row:1/span 2; display:grid; place-items:center; width:1.6em; height:1.6em; border-radius:50%; background:#2c7650; color:#fff; font-weight:900; }
+#card .ac-feedback .kopf { font-weight:800; }
+#card .ac-feedback .tun { grid-column:2; }
+#card .ac-feedback.retry { border-color:#b91c1c; background:#fef2f2; color:#7f1d1d; }
+#card .ac-feedback.retry .ic { background:#b91c1c; }
+#card .ac-feedback.neu.retry { animation:fbWackeln .5s; }
+@keyframes fbWackeln{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:reduce){#card .ac-feedback.neu{animation:none}}
 .ac-quiz .ac-actions:has([hidden]) { margin:0; }
 
 /* §2.4.2 Atempass und Ergebnisse */
@@ -623,22 +641,24 @@ function glide(dt,lanes=[.30,.50,.70]){
  G.y+=(y-G.y)*(1-Math.exp(-17*dt));
 }
 function points(n){G.score+=n;$('#score').textContent=G.score.toLocaleString('de-DE');}
-function say(message,seconds=2){G.feedback=message;G.feedbackLeft=seconds;updateBanner();}
-function verliereBegleiter(text){
+// Spielmeldung im Banner: art "bad" (rot, wackelt), "ok" (grün) oder "" (wie bisher); tun = was jetzt zu tun ist (optional)
+let SAY_ID=0;
+function say(message,seconds=2,art="",tun=""){G.feedback=message;G.feedbackLeft=seconds;G.feedbackArt=art;G.feedbackTun=tun;G.feedbackId=++SAY_ID;updateBanner();}
+function verliereBegleiter(text,tun=''){
  // Ein Begleiter bleibt zurück und treibt sichtbar nach hinten weg. Kostet kein Leben.
  serieBrechen();G.makellos=false;
  if(G.trupp>0){
   G.trupp--;G.zurueck.push({x:G.px-G.psize*.55,y:G.py,size:G.psize*.55,t:G.t});
-  say(text+' Ein Sauerstoffteilchen bleibt zurück.',1.9);hud();return true;
+  say(text+' Ein Sauerstoffteilchen bleibt zurück.',2.2,'bad',tun);hud();return true;
  }
- say(text,1.6);return false;
+ say(text,1.8,'bad',tun);return false;
 }
 function hit(){
  if(G.mode!=='play'||G.invuln>0)return false;
  G.invuln=1.5;G.shock=.24;tone('miss');
- if(verliereBegleiter('Zusammenstoß!'))return true;
+ if(verliereBegleiter('Zusammenstoß!','Weiche den Hindernissen aus.'))return true;
  G.lives=Math.max(0,G.lives-1);hud();
- if(!G.lives){clearInput();showEnd(true);}else say('Berührt! Noch '+G.lives+' Leben.',1.25);
+ if(!G.lives){clearInput();showEnd(true);}else say('Berührt! Noch '+G.lives+' Leben.',1.8,'bad','Weiche den Hindernissen aus.');
  return true;
 }
 function clearInput(){
@@ -755,9 +775,11 @@ function updateCargo(){
  if(lastCargo!==val){$('#cargo').textContent=val;lastCargo=val;}
 }
 function updateBanner(){
- const val=G.feedbackLeft>0?G.feedback:roundBanner();
- const el=$('#banner');if(el.textContent!==val)el.textContent=val;
- el.classList.toggle('feedback',G.feedbackLeft>0);
+ const el=$('#banner'),an=G.feedbackLeft>0,art=an?G.feedbackArt||'':'';
+ const key=an?'m'+G.feedbackId:'r'+roundBanner();if(el.dataset.key===key)return;el.dataset.key=key;
+ el.className=(an?'feedback ':'')+art;
+ if(an&&art){el.innerHTML=`<span class="ic" aria-hidden="true">${art==='bad'?'✗':'✓'}</span>${G.feedback}${G.feedbackTun?`<span class="tun">${G.feedbackTun}</span>`:''}`;void el.offsetWidth;el.classList.add('neu');}
+ else el.textContent=an?G.feedback:roundBanner();
 }
 // §5.5 Weg auf der Körperkarte
 const svgNS='http://www.w3.org/2000/svg';
@@ -1110,11 +1132,12 @@ hinweg[2] = {
       if (f.offen) {
         if (!f.automatisch) {
           const wert=[30,20,10][Math.min(2,s.fehler)];
-          points(wert); tone('hit'); serieWeiter(); funken(G.px,G.py,'#abffcd',12); say(s.fehler?'Geschafft! +'+wert:'Genau richtig abgepasst! +'+wert,1);
+          points(wert); tone('hit'); serieWeiter(); funken(G.px,G.py,'#abffcd',12); say(s.fehler?'Geschafft! +'+wert:'Genau richtig abgepasst! +'+wert,1,'ok');
         }
       } else {
         s.fehler++; tone('miss'); G.shock=.2; s.sperre=G.t+.75;
-        verliereBegleiter(f.unten?'Zu! Gerade wird geschluckt.':'Falscher Weg! Die Speiseröhre führt zum Magen.');
+        verliereBegleiter(f.unten?'Zu! Gerade wird geschluckt.':'Falscher Weg! Die Speiseröhre führt zum Magen.',
+          f.unten?'Warte, bis der Kehldeckel die Luftröhre wieder freigibt.':'Nimm den Weg in die Luftröhre.');
       }
     }
     if (f.offen && alt>=.72) { nextStation(); return; }
@@ -1305,8 +1328,8 @@ hinweg[3] = {
     if (bild) s.wechsel={t:G.t, ast:G.side==='links'?0:1};
     const name=G.side==='links'?'linken':'rechten', Name=G.side==='links'?'Linker':'Rechter';
     if (!gelenkt) say('Der Luftstrom nimmt dich in den '+name+' Lungenflügel mit.',2);
-    else if (G.side===s.zielSeite) {points(20);tone('join');funken(G.px,G.py,'#ffdf70',14);say(Name+' Lungenflügel – richtig! +20',1.8);}
-    else say(Name+' Lungenflügel – das Ziel war der '+(s.zielSeite==='links'?'linke':'rechte')+'. Auch hier geht es zu Lungenbläschen.',2.4);
+    else if (G.side===s.zielSeite) {points(20);tone('join');funken(G.px,G.py,'#ffdf70',14);say(Name+' Lungenflügel – richtig! +20',1.8,'ok');}
+    else say(Name+' Lungenflügel – das Ziel war der '+(s.zielSeite==='links'?'linke':'rechte')+'.',2.6,'bad','Flieg weiter: Auch hier geht es zu Lungenbläschen.');
   },
   draw() {
     // Die Knorpelringe sitzen in der Wand und umschließen die ganze Röhre.
@@ -1408,8 +1431,8 @@ function aktualisiereBronchien(dt) {
     const name=ast===0?'Oberer Ast':'Unterer Ast';
     const zielMoeglich=s.choice.length===1 || s.choice[0]===(s.ziel>>1);
     const richtig=zielMoeglich && ast===(s.choice.length===1 ? s.ziel>>1 : s.ziel&1);
-    if (richtig) { tone('join'); funken(G.px,G.py,'#ffdf70',14); say(name+' – richtig, weiter zum Ziel!',1.5); }
-    else if (zielMoeglich) say(name+' – das Ziel liegt im anderen Ast. Auch hier gibt es Lungenbläschen.',2);
+    if (richtig) { tone('join'); funken(G.px,G.py,'#ffdf70',14); say(name+' – richtig, weiter zum Ziel!',1.5,'ok'); }
+    else if (zielMoeglich) say(name+' – das Ziel liegt im anderen Ast.',2.4,'bad','Flieg weiter: Auch hier gibt es Lungenbläschen.');
     else say(name+' gewählt.',1.2);
   }
   const spuren=bronchialSpuren[teil];
@@ -1443,7 +1466,7 @@ function aktualisiereBronchien(dt) {
   if (G.t>=17.45 && !s.zielGeprueft) {
     s.zielGeprueft=true;
     if (s.choice[0]*2+s.choice[1]===s.ziel) {
-      points(30);tone('hit');say('Markiertes Lungenbläschen erreicht! +30',1.2);
+      points(30);tone('hit');say('Markiertes Lungenbläschen erreicht! +30',1.2,'ok');
     }
   }
 }
@@ -1680,13 +1703,13 @@ function tippeAustausch() {
   const nummer=s.aktiv,stelle=tauschOrte[nummer];
   if(G.runde===4 && (nummer===1||nummer===2)){
     s.abprall={nummer,start:G.t};s.warteBis=G.t+.68;s.aktiv++;s.blockiert.push(nummer);
-    say('Verklebt – hier gelingt kein Gasaustausch.',1.5);tone('miss');return;
+    say('Verklebt – hier gelingt kein Gasaustausch.',1.8,'bad');tone('miss');return;
   }
   const zelle=naechsteBlutzelle(stelle);
   if(trefferBereit(zelle,stelle))beginneUebergabe(nummer,zelle,true);
   else {
     s.abprall={nummer,start:G.t};s.warteBis=G.t+.5;serieBrechen();
-    say(zelle && blutzellX(zelle)>stelle?'Zu spät':'Zu früh',.65);tone('miss');
+    say(zelle && blutzellX(zelle)>stelle?'Zu spät!':'Zu früh!',1,'bad');tone('miss');
   }
 }
 function aktualisiereAustausch(){
@@ -1804,7 +1827,7 @@ function aktualisiereAusatmen(dt) {
       funken(W*.72,ausatemSpuren[stern.spur]*H,'#ffe083',9);
     } else serieBrechen();
     if(stern.treffer){
-      if(s.zahl===8){points(40);say('Alle acht Sterne! +40',1);}
+      if(s.zahl===8){points(40);say('Alle acht Sterne! +40',1,'ok');}
     }
   }
   if(flug>=7)nextStation();
@@ -2168,6 +2191,12 @@ function confirmStop() {
 }
 
 // §5.10.2 Fragekarten
+// Rückmeldung unter den Antworten: Symbol, Kopfzeile, darunter Fachsatz oder was jetzt zu tun ist; Fehler wackeln kurz
+function quizMeldung(el, art, kopf, tun) {
+  el.className = "ac-feedback " + art;
+  el.innerHTML = `<span class="ic" aria-hidden="true">${art === "retry" ? "✗" : "✓"}</span><span class="kopf">${kopf}</span><span class="tun">${tun}</span>`;
+  void el.offsetWidth; el.classList.add("neu");
+}
 function chooseQuestion(gate) {
   if (G.runde === 4) return FRAGEN.find(q => q.id === "7-" + ({"A":1, "B":2, "C":3}[gate]));
   // A: Hinweg bis zur Luftröhre, B: Bronchien bis Ausatmen, *: alle Stationen.
@@ -2204,12 +2233,12 @@ function openQuiz(gate, next, weiterText = "Weiter") {
         firstTry = false;
         button.disabled = true;
         button.classList.add("wrong");
+        const buchstabe = button.querySelector(".ac-letter").textContent;
         button.querySelector(".ac-letter").textContent = "×";
         // Erst ein Hinweis; der Fachsatz folgt nach der richtigen Antwort.
-        feedback.textContent = expert
-          ? "Nicht ganz. Denk daran, was der Tabakrauch in der Lunge verändert. Versuche es noch einmal."
-          : "Nicht ganz. Denk an die Station „" + ABSCHNITTE[q.station].name + "“. Versuche es noch einmal.";
-        feedback.className = "ac-feedback retry";
+        quizMeldung(feedback, "retry", "Antwort " + buchstabe + " stimmt nicht.", expert
+          ? "Denk daran, was der Tabakrauch in der Lunge verändert, und wähle eine andere Antwort."
+          : "Denk an die Station „" + ABSCHNITTE[q.station].name + "“ und wähle eine andere Antwort.");
         tone("miss");
         return;
       }
@@ -2227,8 +2256,7 @@ function openQuiz(gate, next, weiterText = "Weiter") {
       persist(); hud();
       tone(firstTry && firstStamp ? "stamp" : "hit");
       const award = firstTry ? (firstStamp ? " +50 Punkte und ein Stationsstempel." : " +50 Punkte.") : "";
-      feedback.textContent = "Richtig!" + award + " " + q.fachsatz;
-      feedback.className = "ac-feedback success";
+      quizMeldung(feedback, "success", "Richtig!" + award, q.fachsatz);
       $("#quizWeiter").hidden = false;
       $("#quizWeiter").focus({preventScroll:true});
     };
@@ -2272,7 +2300,7 @@ function roundDone() {
     const following = G.runde === 2 ? 3 : 2;
     G.oxygen[following - 1] = 0;
     startRound(following);
-    if (perfekt) { say('Perfekter Atemzug! +100', 1.8); tone('perfect'); }
+    if (perfekt) { say('Perfekter Atemzug! +100', 1.8, 'ok'); tone('perfect'); }
     return;
   }
   const round = G.runde;

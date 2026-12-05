@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <!-- §1 Kopf -->
-<!-- Teilchen-Lupe · Lernspiel NaWi 5/6, TF 5 Wasser und Luft, Baustein 120 · Stand 29.11.2026
+<!-- Teilchen-Lupe · Lernspiel NaWi 5/6, TF 5 Wasser und Luft, Baustein 120 · Stand 05.12.2026 (klarere Rückmeldungen)
      Zweck: Stoff- und Teilchenebene trennen. Kundinnen und Kunden bringen Alltagsproben ins Labor. Die Kinder
      untersuchen sie mit Auge, Mikroskop und Teilchenmodell, füllen das Laborprotokoll aus, stellen die Probe ins
      passende Regalfach (Reinstoff, homogene oder heterogene Gemische) und beantworten eine Kundenfrage zu den
@@ -21,9 +21,9 @@
     §2.1 Grundlagen    Farben (Quest-Look, Chemie-Indigo, nur hell), Schriften, Knöpfe, Pillen
     §2.2 Titel         Startseite: .homebar, .hero mit Titelbild und Linsen-Canvas, .pinnwand (.zettel), .werkbank-liste (.bk)
     §2.3 Labortisch    Kopfleiste (.hud), .buehne mit Probe und Lupe (.glas), Blick-Schalter (.blick), Legende
-    §2.4 Protokoll     .kunde-kopf, Protokollzeilen (.zeile), Probenkarte, Modellvergleich, Kundenfrage, Rückmeldung
+    §2.4 Protokoll     .kunde-kopf, Protokollzeilen (.zeile), Probenkarte, Modellvergleich, Kundenfrage, Rückmeldung (.fb mit .ic/.kopf/.tun/.mehr/.zahl)
     §2.5 Baukasten     Teil 2: Auftrag, Brett im Glasgefäß, Werkzeug auf der Werkbank, Prüfliste (.krit), .geschafft-box
-    §2.6 Fenster       .ovl, .card, Sprechblasen (.nuss), Ergebnis
+    §2.6 Fenster       .ovl, .card, Sprechblasen (.nuss), Was-tun-Zeile (.tun-zeile), Ergebnis
     §2.7 Regal         Holzregal mit Fächern (.regal, .bretter, .fach, .glaeser) – Startseite und Labortisch
   §3 Oberfläche      <template> tpl-titel, tpl-lupe (Teil 1), tpl-bau (Teil 2)
   §4 Daten
@@ -33,7 +33,7 @@
     §4.4 Protokoll       OPT (Antworten im Laborprotokoll), PROT_TIPP, EB_TIPP
     §4.5 Bauaufträge     BAU (neun Aufträge für Teil 2 mit Kunde und Bitte)
   §5 Logik
-    §5.1 Hilfen          $, esc, ICON, sterne(), rng(), mixHex(), tn(), liste(), kugel(), FS, SND
+    §5.1 Hilfen          $, esc, ICON, sterne(), rng(), mixHex(), tn(), liste(), kugel(), FS, SND, fb()/fbHtml()/fbGezeigt(), tunZeile()
     §5.2 Speicher        KEY, S, save(), frei1(), frei2(), geloest(), ALLE (?alle)
     §5.3 Teilchenbild    hexPts(), zentren(), bild() – Anordnung je Gemischtyp
     §5.4 Zeichnen        sprite(), class Lupe (Teilchenmodell), anim()/tick(), anzeigen(), legende()
@@ -221,22 +221,33 @@ html.fs .hud{padding-left:120px}
 .zeile.zu{opacity:.6}.zeile.zu .q i{background:#94A3B8}
 .zeile.ok{background:var(--ok-bg);box-shadow:inset 0 0 0 1.5px #A7E3C8;padding:5px 10px}.zeile.ok .q i{background:var(--ok)}
 .zeile.ok .q b{color:var(--ok)}
-.zeile .fbz{margin:6px 0 0;padding:6px 10px;border-radius:10px;background:var(--err-bg);color:var(--err);font-size:.88rem;font-weight:700}
+.zeile .fb{margin:6px 0 0;padding:6px 10px;font-size:.9rem}
 .probenkarte{display:flex;align-items:center;gap:8px;margin:8px 0 0;min-height:48px;width:100%;padding:4px 10px;border:2px dashed var(--acc);
   border-radius:12px;color:var(--acc-d);background:var(--acc-bg);font-weight:800;text-align:left;touch-action:none;cursor:grab;line-height:1.2}
 .probenkarte img{width:39px;height:39px;object-fit:contain;border-radius:6px;background:white}.probenkarte:disabled{opacity:.55;cursor:default;border-style:solid;border-color:var(--acc-line)}
 .probenkarte.geist{position:fixed;z-index:15;pointer-events:none;margin:0;max-width:180px;box-shadow:0 5px 14px #25305244}
 .vergleich{display:flex;gap:12px;margin:6px 0;align-items:stretch}.vergleich figure{display:grid;justify-items:center;align-content:start;gap:4px;
   margin:0;flex:1;background:white;border:1px solid var(--line);border-radius:9px;text-align:center;padding:5px;font-size:.85rem;color:var(--tx)}
+.vergleich figcaption b{display:block}
 .vergleich canvas{width:clamp(58px,7vw,82px);height:auto;aspect-ratio:1;border-radius:50%;border:2px solid #586278}
 .frage{font-weight:800;font-size:1.02rem;margin:8px 0 6px}
 .satz{padding:10px 14px;border-radius:14px;background:var(--stoff-bg);box-shadow:inset 0 0 0 1.5px var(--stoff-line);font-weight:800;font-size:1.05rem;margin:0 0 8px}
 .wahl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .wahl .btn{min-height:50px;padding:6px 8px;font-size:1rem;text-align:center;line-height:1.15}
-.fb{margin:8px 0 0;padding:8px 12px;border-radius:12px;font-size:.94rem;font-weight:700;background:#F1F5F9;color:var(--tx2)}
-.fb.ok{background:var(--ok-bg);color:var(--ok)}
-.fb.bad{background:var(--err-bg);color:var(--err)}
-.fb b{font-weight:900}
+/* Rückmeldung: Symbol, Kopfzeile (was passiert ist), darunter was jetzt zu tun ist; neue Meldungen wackeln (Fehler) bzw. ploppen kurz */
+.fb{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:10px;align-items:start;margin:8px 0 0;padding:8px 12px;
+  border-radius:14px;font-size:.94rem;font-weight:700;line-height:1.3;background:var(--acc-bg);color:var(--tx);box-shadow:inset 5px 0 0 var(--acc)}
+.fb .ic{grid-row:1/span 4;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font:900 1rem/1 var(--body)}
+.fb .kopf{font-weight:800;color:var(--acc-d)}
+.fb .tun,.fb .mehr,.fb .vergleich,.fb .zahl{grid-column:2}
+.fb .mehr{margin-top:2px;font-size:.86rem;color:var(--tx2)}
+.fb .zahl{justify-self:start;margin-top:4px;padding:1px 9px;border-radius:99px;background:#fff;font-size:.78rem;color:var(--err)}
+.fb.ok{background:var(--ok-bg);box-shadow:inset 5px 0 0 var(--ok)}.fb.ok .ic{background:var(--ok)}.fb.ok .kopf{color:var(--ok)}
+.fb.bad{background:var(--err-bg);box-shadow:inset 5px 0 0 var(--err)}.fb.bad .ic{background:var(--err)}.fb.bad .kopf{color:var(--err)}
+.fb.neu.bad{animation:fbWackeln .5s}.fb.neu:not(.bad){animation:fbPop .35s}
+@keyframes fbWackeln{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@keyframes fbPop{0%{transform:scale(.97);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.fb.neu{animation:none!important}}
 .acts{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
 .geschafft{display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:800;color:var(--ok)}
 .geschafft svg{width:22px;height:22px}
@@ -303,6 +314,10 @@ html.fs .hud{padding-left:120px}
 .steps b{font-family:var(--display);font-weight:800;font-size:1.05rem}
 .steps span{font-size:.88rem;color:var(--tx2);line-height:1.3}
 .achtung{padding:8px 12px;border-radius:12px;background:#FEF9C3;color:#713F12;font-weight:800;font-size:.95rem;margin:0 0 8px}
+/* Was-tun-Zeile in Fehlerfenstern (unter Nuss’ Sprechblase) */
+.tun-zeile{display:flex;gap:10px;align-items:center;margin:0 0 10px;padding:10px 14px;border-radius:12px;background:#FEF9C3;
+  box-shadow:inset 0 0 0 2px var(--gold);font-weight:800;text-align:left;color:var(--tx)}
+.tun-zeile>span:first-child{font-size:1.3rem;color:#B45309;line-height:1}
 .bigstars{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:8px 0 6px}
 .bigstars svg{width:56px;height:56px}
 .bigstars .s{animation:starpop .55s cubic-bezier(.3,1.7,.5,1) both}
@@ -371,7 +386,7 @@ html.fs .hud{padding-left:120px}
     <div class="sek"><h2>Probenregal<small>Tippe auf ein Fach, um mehr zu erfahren</small></h2></div>
     <div id="tRegal"></div>
   </main>
-  <footer class="foot"><span>Stand 29.11.2026</span><button id="tNeu" type="button">Neue Klasse starten</button></footer>
+  <footer class="foot"><span>Stand 05.12.2026</span><button id="tNeu" type="button">Neue Klasse starten</button></footer>
 </template>
 
 <template id="tpl-lupe">
@@ -427,7 +442,7 @@ html.fs .hud{padding-left:120px}
     <section class="box teil">
       <h2><span class="tag t">Teilchenebene</span><small>Dein Modell im Glasgefäß: tippen oder darüberwischen</small></h2>
       <div class="brettrahmen"><canvas id="brett" aria-label="Glasgefäß für das Teilchenbild, 12 mal 8 Felder"></canvas></div>
-      <div id="krit-bereich"><ul class="krit" id="krit"></ul></div>
+      <div id="krit-bereich"><div id="bauFb"></div><ul class="krit" id="krit"></ul></div>
     </section>
     <section class="box wz" id="wz">
       <h2>Werkzeug</h2>
@@ -520,7 +535,7 @@ const PROBEN={
  zuckerwasser:{n:"Zuckerwasser",bild:"p_wasser",info:["klar und farblos","sieht aus wie Wasser"],art:"loesung",hier:"Zucker (fest) in Wasser (flüssig)",
   teil:{typ:"loesung",m:["wasser"],x:["zucker"]},mik:{form:"glatt",grund:"#E4F0FB"},
   fb1:"Zuckerwasser sieht aus wie reines Wasser. Erst die Lupe zeigt die zweite Teilchensorte.",
-  satz:{t:"Beim Lösen ist der Zucker verschwunden.",e:"falsch",tip:"Stimmt der Satz? Denk daran, wie Zuckerwasser schmeckt und was die Lupe zeigt.",
+  satz:{t:"Beim Lösen ist der Zucker verschwunden.",e:"falsch",tip:"Überlege, wie Zuckerwasser schmeckt und was die Lupe zeigt.",
    w:"Der Zucker ist noch da: Zuckerwasser schmeckt süß, und beim Eindampfen bleibt der Zucker zurück. Seine Teilchen sind nur einzeln zwischen den Wasserteilchen verteilt."}},
  orangensaft:{n:"Orangensaft mit Fruchtfleisch",bild:"p_orangensaft",info:["orange und trüb","kleine Fruchtfleischstückchen","„Vor Gebrauch schütteln“"],art:"suspension",hier:"Fruchtfleisch (fest) in Wasser (flüssig)",
   teil:{typ:"suspension",m:["wasser"],x:["frucht"]},mik:{form:"koerner",grund:"#F7B955",teil:"#E2701A"}},
@@ -573,25 +588,26 @@ const OPT={aus:[["gleich","überall gleich"],["versch","verschiedene Bestandteil
   sorten:[["1","eine"],["2","zwei"],["3","drei"]],
   vert:[["einzeln","einzeln gemischt"],["gruppen","in Gruppen"],["bereiche","in eigenen Bereichen"]]};
 const MIK_WORT={tropfen:"Tröpfchen",koerner:"Körnchen",blasen:"Bläschen",bereiche:"verschiedene Körner und Stücke"};
-// Denkanstoß bei falscher Antwort: Zeile, gewählt>richtig; {x} = Sorte, die Gruppen bildet oder verteilt ist
+// Was-tun-Satz bei falscher Antwort im Protokoll: Zeile, gewählt>richtig; {x} = Sorte, die Gruppen bildet oder verteilt ist
 const PROT_TIPP={
-  "aus:gleich>versch":"Schau noch einmal durch das Mikroskop und bewege es über die Probe: Du erkennst {w}.",
-  "aus:versch>gleich":"Auch mit dem Mikroskop siehst du keine verschiedenen Bestandteile. Die Probe sieht überall gleich aus.",
-  "sorten":"Bewege die Lupe über die ganze Probe und zähle die verschiedenen Farben. Jede Farbe steht für eine Teilchensorte. Die Legende hilft dir jetzt.",
-  "vert:einzeln>gruppen":"Schau genau: Die {x} liegen nicht einzeln, sondern zu mehreren dicht beieinander.",
-  "vert:einzeln>bereiche":"Jede Teilchensorte sitzt in eigenen, größeren Bereichen, nicht einzeln dazwischen.",
-  "vert:gruppen>einzeln":"Keine Gruppen: Die {x} liegen einzeln zwischen den anderen Teilchen.",
-  "vert:gruppen>bereiche":"Hier gibt es keine Grundmasse mit Gruppen darin. Jede Sorte bildet eigene Bereiche, alles dicht an dicht.",
-  "vert:bereiche>einzeln":"Die Sorten sind gleichmäßig durchmischt. Sie bilden keine eigenen Bereiche.",
-  "vert:bereiche>gruppen":"Eine Sorte bildet die Grundmasse. Die {x} liegen darin in kleinen Gruppen.",
+  "aus:gleich>versch":"Bewege das Mikroskop über die Probe: Du erkennst {w}.",
+  "aus:versch>gleich":"Bewege das Mikroskop über die ganze Probe: Sie sieht überall gleich aus.",
+  "sorten":"Zähle die Farben im Teilchenmodell. Jede Farbe ist eine Teilchensorte – die Legende hilft dir.",
+  "vert:einzeln>gruppen":"Schau genau: Die {x} liegen zu mehreren dicht beieinander.",
+  "vert:einzeln>bereiche":"Schau genau: Jede Sorte sitzt in eigenen, größeren Bereichen.",
+  "vert:gruppen>einzeln":"Schau genau: Die {x} liegen einzeln zwischen den anderen Teilchen.",
+  "vert:gruppen>bereiche":"Schau genau: Jede Sorte bildet eigene Bereiche, dicht an dicht.",
+  "vert:bereiche>einzeln":"Schau genau: Die Sorten sind gleichmäßig durchmischt.",
+  "vert:bereiche>gruppen":"Schau genau: Eine Sorte bildet die Grundmasse, die {x} liegen darin in Gruppen.",
 };
+// Was-tun-Satz beim ersten Fehler in der Kundenfrage: gewählt>richtig
 const EB_TIPP={
-  "stoff>teilchen":"Kannst du das sehen oder schmecken? Einzelne Teilchen und ihre Abstände sieht man nicht, auch nicht mit dem Mikroskop.",
-  "stoff>falsch":"Stimmt der Satz so? Prüfe, ob einem Teilchen eine Eigenschaft des Stoffes zugeschrieben wird.",
-  "teilchen>stoff":"Kommt hier ein Modell vor? Der Satz beschreibt etwas, das du sehen, fühlen, schmecken oder messen kannst.",
-  "teilchen>falsch":"Stimmt der Satz so? Kann ein einzelnes Teilchen eine Farbe oder einen Geruch haben?",
-  "falsch>stoff":"Der Satz stimmt. Er beschreibt den Stoff so, wie du ihn wahrnimmst.",
-  "falsch>teilchen":"Der Satz stimmt. Er beschreibt, wie die Teilchen im Modell angeordnet sind.",
+  "stoff>teilchen":"Überlege: Kannst du das sehen oder schmecken? Teilchen sieht man nicht, auch nicht mit dem Mikroskop.",
+  "stoff>falsch":"Prüfe, ob einem Teilchen eine Eigenschaft des Stoffes zugeschrieben wird.",
+  "teilchen>stoff":"Prüfe, ob hier ein Modell vorkommt – oder etwas, das du wahrnehmen oder messen kannst.",
+  "teilchen>falsch":"Überlege: Kann ein einzelnes Teilchen eine Farbe oder einen Geruch haben?",
+  "falsch>stoff":"Überlege: Kannst du das sehen, riechen, schmecken oder messen?",
+  "falsch>teilchen":"Überlege: Beschreibt der Satz, wie die Teilchen im Modell liegen?",
 };
 
 // §4.5 Bauaufträge
@@ -700,6 +716,16 @@ const SND={ctx:null,
   click(){this.tone(700,.05,"sine",.06);},
   plop(){this.tone(520,.06,"sine",.05,700);},
 };
+// Rückmeldung: art "ok" (grün), "bad" (rot, wackelt) oder "" (Hinweis, indigo); kopf = was passiert ist, tun = was jetzt zu tun ist,
+// mehr = kleine Zusatzzeile, zahl = Fehlerzähler. Jede neue Meldung bekommt eine Nummer und wackelt bzw. ploppt nur beim ersten Zeigen.
+let FB_ID=0,FB_GEZEIGT=0;
+const fb=(art,kopf,tun="",mehr="",zahl="")=>({art,kopf,tun,mehr,zahl,id:++FB_ID});
+const fbInnen=f=>`<span class="ic" aria-hidden="true">${f.art==="ok"?"✓":f.art==="bad"?"✗":"i"}</span><span class="kopf">${esc(f.kopf)}</span>`
+  +`${f.tun?`<span class="tun">${esc(f.tun)}</span>`:""}${f.mehr?`<span class="mehr">${esc(f.mehr)}</span>`:""}${f.zahl?`<span class="zahl">${esc(f.zahl)}</span>`:""}`;
+const fbHtml=(f,extra="")=>f?`<div role="status" class="fb ${f.art||"info"}${f.id>FB_GEZEIGT?" neu":""}">${fbInnen(f)}${extra}</div>`:"";
+const fbGezeigt=()=>{FB_GEZEIGT=FB_ID;};
+// Zeile „Was du jetzt tust“ unter Nuss’ Sprechblase in Fehlerfenstern
+const tunZeile=t=>`<p class="tun-zeile"><span aria-hidden="true">➜</span><span>${esc(t)}</span></p>`;
 
 // §5.2 Speicher
 // a: Rekorde der Aufträge {p,st} · t2: Sterne der Bauaufträge · album: entdeckte Typen · regal: einsortierte Proben
@@ -864,7 +890,7 @@ function uiBlick(){const b=GM.blick;
     k.classList.toggle("an",v===b);k.setAttribute("aria-pressed",String(v===b));
     let m=k.querySelector(".ok");if(ok&&!m){m=document.createElement("span");m.className="ok";m.innerHTML=ICON.check;k.appendChild(m);}if(!ok&&m)m.remove();});
   $("#glas").classList.toggle("aus",b==="auge");$("#glasModus").textContent=b==="mik"?"Mikroskop":"Teilchenmodell";
-  $("#pHin").textContent=b==="auge"?"Sieh dir die Probe an. Dann schalte auf Mikroskop oder Teilchenmodell."
+  $("#pHin").className="beweg-hilfe";$("#pHin").textContent=b==="auge"?"Sieh dir die Probe an. Dann schalte auf Mikroskop oder Teilchenmodell."
     :b==="mik"?"Mikroskop: Bewege es über das Bild oder tippe auf eine Stelle. Du siehst den Stoff vergrößert, keine Teilchen."
     :"Teilchenmodell: Bewege die Lupe über das Bild. So stellt man sich die Teilchen vor.";
   const leg=GM.sah.mod&&(!!GM.prot.sorten||GM.legHilfe);$("#modellblock").hidden=!leg;if(leg)$("#leg").innerHTML=legende(GM.p.teil);}
@@ -882,7 +908,9 @@ function bewegeGlas(x,y){GM.x=begrenze(x);GM.y=begrenze(y);const feld=$("#probe"
   if(GM.lens){// der vergrößerte Ausschnitt bleibt innerhalb des runden Bildes
     const dx=GM.x-.5,dy=GM.y-.5,abstand=Math.max(.5,Math.hypot(dx,dy));
     GM.lens.ausschnitt={x:.5+dx/abstand*.21,y:.5+dy/abstand*.21};GM.lens.draw();}}
-function hinweisAuge(){SND.init();SND.nope();$("#pHin").textContent="Mit dem Auge siehst du nur die Probe. Schalte unten auf Mikroskop oder Teilchenmodell.";}
+// Tippen auf die Probe ohne Lupe: Hinweisfeld statt still geänderter Zeile
+function hinweisAuge(){SND.init();SND.nope();const h=$("#pHin");h.className="fb info";
+  h.innerHTML=fbInnen(fb("","Mit dem Auge siehst du nur die Probe.","Schalte unten auf Mikroskop oder Teilchenmodell."));void h.offsetWidth;h.classList.add("neu");}
 function bindeGlas(){const feld=$("#probe");
   function position(e){const r=feld.getBoundingClientRect(),d=$("#glas").offsetWidth;
     bewegeGlas((e.clientX-r.left-d/2)/Math.max(1,r.width-d),(e.clientY-r.top-d/2)/Math.max(1,r.height-d));}
@@ -932,32 +960,37 @@ const protFertig=()=>!!(GM.prot.aus&&GM.prot.sorten&&(richtig("vert")===null||GM
 function protokoll(k,v){if(GM.ph!=="untersuchen"||GM.prot[k]||!OPT[k]||GM.weg[k].includes(v))return;SND.init();GM.zug=true;
   const r=richtig(k);
   if(v===r){GM.prot[k]=v;GM.pfb=null;SND.click();
-    if(protFertig()){GM.ph="regal";SND.found();GM.fb={c:"",h:"<b>Protokoll vollständig.</b> Ziehe die Probenkarte ins passende Regalfach oder tippe das Fach an."};}}
+    if(protFertig()){GM.ph="regal";SND.found();GM.fb=fb("","Protokoll vollständig.","Ziehe die Probenkarte ins passende Regalfach oder tippe das Fach an.");}}
   else{GM.weg[k].push(v);abzug(PUNKTE.prot,`Protokoll: ${pName()}`);SND.wrong();
     const x=(GM.p.teil.x||[])[0];
     const t=(PROT_TIPP[k==="sorten"?"sorten":`${k}:${v}>${r}`]||"").replace("{w}",MIK_WORT[GM.p.mik.form]||"verschiedene Bestandteile").replace("{x}",x?tn(x):"Teilchen");
-    if(k==="sorten")GM.legHilfe=true;GM.pfb={k,t};}
+    if(k==="sorten")GM.legHilfe=true;GM.pfb={k,...fb("bad",`„${optText(k,v)}“ stimmt nicht.`,t)};}
   uiBlick();uiStep();}
 function sortiere(typ){if(GM.ph!=="regal"||!TYPEN[typ]||GM.weg.fach.includes(typ))return;const p=GM.p;SND.init();
   if(typ!==p.art){GM.weg.fach.push(typ);abzug(PUNKTE.fach,`Falsches Fach: ${pName()}`);GM.vergleich=typ;SND.wrong();
     const beob=TYPEN[typ].g==="rein"?p.fb1:TYPEN[typ].g!==TYPEN[p.art].g?p.fb2:"";
-    const zust=TYPEN[typ].g===TYPEN[p.art].g?" Prüfe, in welchem Zustand die Bestandteile sind.":"";
-    GM.fb={c:"bad",h:`<b>Vergleiche die Modelle.</b> Im Fach „${TYPEN[typ].n}“ gilt: ${esc(TYPEN[typ].def)}. Deine Probe: ${esc(p.hier)}.${zust} ${esc(beob||"")}`};}
+    const tun=TYPEN[typ].g===TYPEN[p.art].g?"Prüfe, in welchem Zustand die Bestandteile sind. Wähle dann ein anderes Fach."
+      :"Vergleiche die beiden Modelle und wähle ein anderes Fach.";
+    GM.fb=fb("bad",`${pName()} gehört nicht ins Fach „${TYPEN[typ].n}“.`,tun,beob||"");}
   else{const vorher=pName();GM.erkannt=true;S.album[typ]=true;S.regal[GM.id]=true;save();SND.found();GM.vergleich=null;
     const enth=GM.anon[GM.id]?`${vorher} ist ${p.n}! `:"";
-    GM.fb={c:"ok",h:`<b>${esc(enth)}${esc(p.n)} gehört ins Fach „${TYPEN[typ].n}“.</b> ${esc(TYPEN[typ].kurz)}`};
+    GM.fb=fb("ok",`Richtig! ${enth}${p.n} gehört ins Fach „${TYPEN[typ].n}“.`,TYPEN[typ].kurz);
     if(GM.A.frage===GM.id&&p.satz)GM.ph="frage";else probeFertig();
     uiProbe();}
   uiStep();}
 function antworteEbene(wahl){if(GM.ph!=="frage"||GM.weg.ebene.includes(wahl)||!EBENE[wahl])return;const satz=GM.p.satz;SND.init();
-  if(wahl===satz.e){GM.fbE={c:"ok",h:`<b>Richtig · ${EBENE[wahl].n}.</b> ${esc(satz.w)}`};SND.found();probeFertig();}
-  else{GM.fbE={c:"bad",h:esc(GM.weg.ebene.length?satz.w:satz.tip||EB_TIPP[wahl+">"+satz.e])};GM.weg.ebene.push(wahl);abzug(PUNKTE.ebene,"Kundenfrage");SND.wrong();}
+  if(wahl===satz.e){GM.fbE=fb("ok",`Richtig: ${EBENE[wahl].n}.`,satz.w);SND.found();probeFertig();}
+  else{// beim ersten Fehler ein Denkanstoß, beim zweiten die Lösung (dann bleibt nur noch eine Antwort übrig)
+    const kopf=wahl==="falsch"?"Der Satz stimmt – hier ist nichts vermischt.":`${GM.weg.ebene.length?"Auch ":""}„${EBENE[wahl].n}“ passt nicht.`;
+    GM.fbE=GM.weg.ebene.length?fb("bad",kopf,`Tippe auf „${EBENE[satz.e].n}“.`,satz.w):fb("bad",kopf,satz.tip||EB_TIPP[wahl+">"+satz.e]);
+    GM.weg.ebene.push(wahl);abzug(PUNKTE.ebene,"Kundenfrage");SND.wrong();}
   uiStep();}
 function probeFertig(){GM.ph="fertig";GM.erg.push({n:GM.p.n,anon:GM.anon[GM.id],art:GM.p.art});}
 function probieren(){if(GM.done)return;SND.init();const erst=!GM.probiert;
   if(erst){GM.probiert=true;GM.zug=true;abzug(PUNKTE.probieren,"Probiert – im Labor verboten");SND.wrong();uiHud();}else SND.nope();
   overlay(`<div class="kicker">Laborregel</div><h2>Stopp – nicht probieren!</h2>
-    ${nussBlase("nuss","Im Labor wird nie etwas probiert, auch wenn es harmlos aussieht. Proben können verunreinigt oder giftig sein. Untersuche lieber mit Mikroskop und Teilchenmodell.","stopp")}
+    ${nussBlase("nuss","Im Labor wird nie etwas probiert, auch wenn es harmlos aussieht. Proben können verunreinigt oder giftig sein.","stopp")}
+    ${tunZeile("Untersuche die Probe mit Mikroskop und Teilchenmodell.")}
     ${erst?`<div class="achtung">−${PUNKTE.probieren} Punkte</div>`:""}<div class="acts"><button class="btn" data-close>Verstanden</button></div>`,null,"mid");}
 function weiter(){if(GM.ph!=="fertig")return;SND.click();
   if(GM.lens){ANIM.delete(GM.lens);LUPEN.delete(GM.lens);GM.lens=null;}
@@ -970,7 +1003,7 @@ function zeileHtml(k,nr,frage,sperre){const w=GM.prot[k];
   if(w)return `<div class="zeile ok"><div class="q"><i>${ICON.check}</i>${frage}: <b>${optText(k,w)}</b></div></div>`;
   return `<div class="zeile${sperre?" zu":""}"><div class="q"><i>${nr}</i>${frage}</div>${sperre?`<div class="hin">${sperre}</div>`
     :`<div class="opts">${OPT[k].map(([v,t])=>`<button type="button" class="btn sec${GM.weg[k].includes(v)?" weg":""}" data-p="${k}" data-v="${v}">${t}</button>`).join("")}</div>`}
-    ${GM.pfb&&GM.pfb.k===k?`<div class="fbz" role="status">${esc(GM.pfb.t)}</div>`:""}</div>`;}
+    ${GM.pfb&&GM.pfb.k===k?fbHtml(GM.pfb):""}</div>`;}
 function uiStep(){const p=GM.p,K=KUNDEN[GM.A.kunde],ph=GM.ph,drin=ph==="frage"||ph==="fertig";
   const kopf=`<div class="kunde-kopf"><img src="${IMG["k_"+GM.A.kunde]||""}" alt=""><div class="sb"><b>${esc(K.n)} · ${esc(GM.A.titel)}</b>Probe ${GM.i+1} von ${GM.liste.length}: ${esc(pName())}</div></div>`;
   const prot=`<div class="prot-kopf"><h2>Laborprotokoll</h2><strong>${esc(pName())}</strong></div><div class="prot">
@@ -979,17 +1012,18 @@ function uiStep(){const p=GM.p,K=KUNDEN[GM.A.kunde],ph=GM.ph,drin=ph==="frage"||
     ${zeileHtml("vert",3,"So liegen die Teilchensorten",!GM.sah.mod?"Schalte auf das Teilchenmodell.":!GM.prot.sorten?"Zähle zuerst die Teilchensorten.":"")}</div>`;
   const karte=`<button class="probenkarte" id="probenkarte" type="button" ${ph==="regal"?"":"disabled"}><img src="${IMG[p.bild]||""}" alt="" draggable="false"><span>${esc(pName())} ${drin?"steht im Regal":"einsortieren"}</span></button>`;
   const regal=regalHtml({offen:ph==="regal",aktuell:drin?p.art:null,drin});
-  const vergleich=GM.vergleich?`<div class="vergleich"><figure><canvas id="vgProbe"></canvas><figcaption>Deine Probe · ${esc(pName())}</figcaption></figure>
-    <figure><canvas id="vgFach"></canvas><figcaption>Beispiel für das Fach „${TYPEN[GM.vergleich].n}“</figcaption></figure></div>`:"";
-  const rueck=GM.fb?`<div role="status" class="fb ${GM.fb.c}">${GM.fb.h}${vergleich}</div>`:"";
+  const vergleich=GM.vergleich?`<div class="vergleich"><figure><canvas id="vgProbe"></canvas><figcaption><b>Deine Probe · ${esc(pName())}</b>${esc(p.hier)}</figcaption></figure>
+    <figure><canvas id="vgFach"></canvas><figcaption><b>Fach „${TYPEN[GM.vergleich].n}“</b>${esc(TYPEN[GM.vergleich].def)}</figcaption></figure></div>`:"";
+  const rueck=fbHtml(GM.fb,vergleich);
   const frage=drin&&GM.A.frage===GM.id&&p.satz?`<p class="frage">${esc(K.n)} fragt: Wohin gehört dieser Satz?</p><div class="satz">„${esc(p.satz.t)}“</div>
     <div class="wahl">${Object.entries(EBENE).map(([id,e])=>`<button type="button" class="btn sec${GM.weg.ebene.includes(id)?" weg":""}${ph==="fertig"&&id===p.satz.e?" richtig":""}" data-ebene="${id}" ${ph==="frage"?"":"disabled"}>${esc(e.n)}</button>`).join("")}</div>
-    ${GM.fbE?`<div role="status" class="fb ${GM.fbE.c}">${GM.fbE.h}</div>`:""}`:"";
+    ${fbHtml(GM.fbE)}`:"";
   const weiterH=ph==="fertig"?`<div class="geschafft">${ICON.check} Probe geschafft</div><div class="acts"><button type="button" class="btn" data-a="weiter">${GM.i+1===GM.liste.length?"Auftrag abschließen":"Nächste Probe"}</button></div>`:"";
-  $("#step").innerHTML=kopf+prot+karte+regal+rueck+frage+weiterH;
+  $("#step").innerHTML=kopf+prot+karte+regal+rueck+frage+weiterH;fbGezeigt();
   if(GM.vergleich)vergleiche();
   bindeProbenkarte();uiHud();
-  const ziel=ph==="frage"?$("#step .satz"):ph==="fertig"?$("#step [data-a=weiter]"):null;
+  // neue Rückmeldung (z. B. unter dem Regal) ins Bild holen, damit sie nicht übersehen wird
+  const ziel=ph==="fertig"?$("#step [data-a=weiter]"):ph==="frage"?($("#step .wahl + .fb.neu")||$("#step .satz")):$("#step .fb.neu");
   if(ziel&&ziel.scrollIntoView)ziel.scrollIntoView({block:"nearest",behavior:RM?"auto":"smooth"});}
 
 // §5.6 Baukasten
@@ -1097,15 +1131,21 @@ function uiWerkzeug(){const A=BM.A;
    <button class="btn sec klein" data-a="fill">${ICON.fill} Leere Felder füllen</button>
    <button class="btn sec klein" data-a="clear">${ICON.trash} Alles löschen</button>
    <button class="btn" data-a="check">${ICON.check} Prüfen</button>`;}
-function uiKrit(){$("#krit").innerHTML=BM.krit?BM.krit.map(k=>`<li class="${k.ok?"ok":"bad"}">${k.ok?ICON.check:ICON.cross}<span>${esc(k.t)}</span></li>`).join("")
+// Prüfliste mit Rückmeldefeld darüber (Kopfzeile, Was tun, Fehlerzähler)
+function uiKrit(){const ziel=$("#bauFb");if(ziel){ziel.innerHTML=fbHtml(BM.fb);fbGezeigt();}
+  $("#krit").innerHTML=BM.krit?BM.krit.map(k=>`<li class="${k.ok?"ok":"bad"}">${k.ok?ICON.check:ICON.cross}<span>${esc(k.t)}</span></li>`).join("")
   :`<li>Wähle im Werkzeug eine Teilchensorte. Tippe auf Felder im Glas oder wische darüber. Dann tippe auf „Prüfen“.</li>`;}
 function bauAktion(a,v){if(BM.done)return;
   if(a==="sel"){BM.sel=v||null;SND.click();uiWerkzeug();return;}
-  if(a==="fill"){if(!BM.sel){BM.krit=[{ok:false,t:"Wähle zuerst eine Teilchensorte, mit der die leeren Felder gefüllt werden."}];SND.nope();}
-    else{BM.g.forEach(r=>r.forEach((s,x)=>{if(!s)r[x]=BM.sel;}));BM.zug=true;SND.plop();}}
-  if(a==="clear"){BM.g.forEach(r=>r.fill(null));BM.krit=null;SND.click();}
+  if(a==="fill"){if(!BM.sel){BM.fb=fb("","Du hast den Radierer gewählt.","Wähle zuerst eine Teilchensorte. Dann füllt der Knopf die leeren Felder.");SND.nope();}
+    else{BM.g.forEach(r=>r.forEach((s,x)=>{if(!s)r[x]=BM.sel;}));BM.zug=true;BM.fb=null;SND.plop();}}
+  if(a==="clear"){BM.g.forEach(r=>r.fill(null));BM.krit=null;BM.fb=null;SND.click();}
   if(a==="tipp"&&!BM.tipp){BM.tipp=true;const t=$("#aTipp");t.textContent=BM.A.tipp;t.hidden=false;$("#aTippBtn").hidden=true;SND.click();return;}
-  if(a==="check"){BM.krit=pruefe();if(BM.krit.every(k=>k.ok)){uiKrit();brettZeichnen();bauEnde();return;}BM.fehl++;SND.wrong();}
+  if(a==="check"){BM.krit=pruefe();if(BM.krit.every(k=>k.ok)){BM.fb=null;uiKrit();brettZeichnen();bauEnde();return;}BM.fehl++;SND.wrong();
+    const n=BM.krit.filter(k=>!k.ok).length,st=bauSterne(),leer=BM.g.every(r=>r.every(s=>!s));
+    BM.fb=fb("bad",leer?"Das Glas ist noch leer.":n===1?"Ein Punkt in deinem Modell stimmt noch nicht.":`${n} Punkte in deinem Modell stimmen noch nicht.`,
+      leer?"Wähle eine Teilchensorte und tippe auf die Felder im Glas.":"Ändere, was rot markiert ist, und tippe wieder auf „Prüfen“.","",
+      `Fehler ${BM.fehl} · noch ${st} ${st===1?"Stern":"Sterne"} möglich`);}
   uiKrit();brettZeichnen();
   if(a==="check"&&window.innerWidth<=900)$("#krit").scrollIntoView({block:"nearest",behavior:RM?"auto":"smooth"});}
 const bauSterne=()=>Math.max(1,3-BM.fehl-(BM.tipp?1:0));
